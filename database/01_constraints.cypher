@@ -1,0 +1,14 @@
+CREATE CONSTRAINT user_id_unique IF NOT EXISTS
+FOR (u:User) REQUIRE u.id IS UNIQUE;
+
+CREATE CONSTRAINT user_username_unique IF NOT EXISTS
+FOR (u:User) REQUIRE u.username IS UNIQUE;
+
+CREATE CONSTRAINT post_id_unique IF NOT EXISTS
+FOR (p:Post) REQUIRE p.id IS UNIQUE;
+
+CREATE CONSTRAINT community_id_unique IF NOT EXISTS
+FOR (c:Community) REQUIRE c.id IS UNIQUE;
+
+CREATE CONSTRAINT hashtag_tag_unique IF NOT EXISTS
+FOR (h:Hashtag) REQUIRE h.tag IS UNIQUE;
