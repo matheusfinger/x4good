@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>X4Good</title>
+  <meta name="theme-color" content="#0ea5a4">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%232dd4bf'/%3E%3Cstop offset='1' stop-color='%232563eb'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M20 20l24 24M44 20L20 44' stroke='white' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+  <script>
+    // aplica o tema antes de pintar, evitando "piscada"
+    try {
+      var t = localStorage.getItem('x4g.theme');
+      if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = t;
+    } catch (e) { document.documentElement.dataset.theme = 'light'; }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#app">Pular para o conteúdo</a>
+
+  <div id="banner" class="banner" role="alert" hidden></div>
+
+  <header class="topbar" id="topbar">
+    <a class="brand" href="#/" aria-label="X4Good, página inicial">
+      <span class="brand-mark" aria-hidden="true">X</span><span class="brand-name">4Good</span>
+    </a>
+    <form class="topsearch" id="topsearch" role="search" autocomplete="off">
+      <input type="search" id="topsearch-input" placeholder="Buscar pessoas" aria-label="Buscar pessoas" maxlength="60">
+    </form>
+    <div class="top-actions">
+      <span class="status" id="status" title="Conexão com o backend"><i></i><span>…</span></span>
+      <button class="icon-btn" id="theme-btn" type="button" aria-label="Alternar tema claro/escuro" title="Alternar tema">◐</button>
+      <a class="me-chip" id="me-chip" href="#/entrar" hidden></a>
+    </div>
+  </header>
+
+  <div class="shell">
+    <nav class="nav" id="nav" aria-label="Principal">
+      <a href="#/" data-route="feed"><svg class="ni" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Início</span></a>
+      <a href="#/explorar" data-route="explore"><svg class="ni" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><span>Explorar</span></a>
+      <a href="#/comunidades" data-route="communities"><svg class="ni" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4.5 2 4.5 4.5"/></svg><span>Comunidades</span></a>
+      <a href="#/perfil" data-route="profile"><svg class="ni" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg><span>Perfil</span></a>
+    </nav>
+    <main id="app" tabindex="-1"></main>
+    <aside id="side" class="side" aria-label="Sugestões"></aside>
+  </div>
+
+  <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+  <dialog id="dialog" class="dialog"></dialog>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

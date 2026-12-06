@@ -10,9 +10,9 @@ def list_posts():
         MATCH (u:User)-[:POSTED]->(p:Post)
         OPTIONAL MATCH (p)-[:IN_COMMUNITY]->(c:Community)
         OPTIONAL MATCH (p)-[:TAGGED_WITH]->(h:Hashtag)
-        RETURN p.id AS id, p.content AS content, p.created_at AS created_at,
+        RETURN p.id AS id, p.content AS content, toString(p.created_at) AS created_at,
                u.username AS author, c.name AS community, collect(h.tag) AS hashtags
-        ORDER BY p.created_at DESC
+        ORDER BY created_at DESC
     """)
     return jsonify(posts)
 
