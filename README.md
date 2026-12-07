@@ -57,7 +57,7 @@ Plataforma de rede social baseada em grafos desenvolvida com **Flask** e **Neo4j
    ```bash
    poetry run python run.py
    ```
-   A API/aplicação estará disponível em `http://127.0.0.1:5000`.
+   A aplicação (página + API) estará disponível em `http://127.0.0.1:5000`. Abra esse endereço no navegador para usar a interface.
 
 ---
 
@@ -73,8 +73,11 @@ x4good/
 │   │   ├── content.py
 │   │   ├── users.py
 │   │   └── recommendations.py
-│   ├── templates/               # Templates HTML (em desenvolvimento)
-│   └── static/                  # Arquivos estáticos (CSS/JS)
+│   ├── templates/
+│   │   └── index.html           # Página do X4Good
+│   └── static/
+│       ├── css/style.css        # Estilo
+│       └── js/app.js            # Lógica da página (chama as rotas da API)
 ├── database/
 │   ├── 01_constraints.cypher    # Constraints de unicidade e índices do grafo
 │   ├── 02_seed.cypher           # Carga inicial idempotente (MERGE)
@@ -88,8 +91,12 @@ x4good/
 
 ## Endpoints Disponíveis (Preview)
 
-* `GET /` — Status da aplicação e feed inicial
-* `GET /users/` — Listagem de usuários cadastrados
+* `GET /` — Página do X4Good (interface)
+* `GET /status` — Status da aplicação e feed inicial (JSON)
+* `POST /users/` — Criar usuário
+* `GET /users/<busca>` — Buscar usuários pelo nome de usuário
+* `PUT /users/<usuario>` — Editar perfil
+* `POST /users/<alvo>/seguir`, `/deixar-de-seguir`, `/bloquear`, `/mutar` — Relacionamentos entre usuários
 * `GET /content/posts` — Listagem de publicações com autor, comunidade e hashtags
 * `GET /recommendations/friends/<user_id>` — Sugestão de conexões baseada em amigos em comum
 

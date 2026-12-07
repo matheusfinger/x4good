@@ -1,0 +1,80 @@
+/* Estilo simples do X4Good */
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: #f4f6f8;
+  color: #1f2933;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  background: #0ea5a4;
+  color: #fff;
+}
+header h1 { margin: 0; font-size: 1.4rem; }
+header div { display: flex; align-items: center; gap: 12px; }
+
+main { max-width: 640px; margin: 20px auto; padding: 0 16px; }
+
+section {
+  background: #fff;
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+section h2 { margin: 0 0 12px; font-size: 1.1rem; }
+
+form { display: flex; flex-wrap: wrap; gap: 8px; }
+input, textarea {
+  flex: 1 1 180px;
+  padding: 8px 10px;
+  border: 1px solid #cbd2d9;
+  border-radius: 6px;
+  font-size: 1rem;
+}
+textarea { flex-basis: 100%; min-height: 70px; font-family: inherit; resize: vertical; }
+#motivo { width: 100%; margin-top: 8px; }
+#btn-atualizar { margin-top: 10px; }
+
+/* publicações */
+.publicacao { display: block; }
+.publicacao .autor { font-weight: 600; }
+.publicacao .data, .publicacao .tags { color: #52606d; font-size: 0.85rem; font-weight: normal; }
+.publicacao p { margin: 4px 0; white-space: pre-wrap; }
+
+button {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 6px;
+  background: #0ea5a4;
+  color: #fff;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+button:hover { opacity: 0.9; }
+button.secundario { background: #52606d; }
+button.perigo { background: #d64545; }
+
+#aviso { padding: 10px 14px; border-radius: 6px; margin: 0 0 16px; }
+#aviso.ok { background: #d9f5e5; color: #14532d; }
+#aviso.erro { background: #fde2e2; color: #7f1d1d; }
+
+ul { list-style: none; padding: 0; margin: 12px 0 0; }
+li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 0;
+  border-top: 1px solid #e4e7eb;
+}
+li span { flex: 1 1 100%; font-weight: 600; }
+li button { padding: 5px 10px; font-size: 0.85rem; }
+
+[hidden] { display: none !important; }
