@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrar — X4Good</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <main>
+    {% with mensagens = get_flashed_messages(with_categories=true) %}
+      {% if mensagens %}
+        {% for categoria, texto in mensagens %}
+          <p class="aviso {{ categoria }}">{{ texto }}</p>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <section>
+      <h1><a href="{{ url_for('pages.index') }}">X4Good</a></h1>
+      <h2>Entrar</h2>
+
+      <form method="POST" action="{{ url_for('users.login') }}">
+        <label for="username">Nome de usuário</label>
+        <input id="username" name="username" placeholder="ex.: matheus" required autofocus>
+        <button type="submit">Entrar</button>
+      </form>
+
+      <p>Ainda não tem conta? <a href="{{ url_for('pages.cadastro') }}">Crie seu perfil aqui</a>.</p>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}@{{ perfil.username }} — X4Good{% endblock %}
+
+{% block content %}
+  <!-- Cabeçalho e Estatísticas do Perfil -->
+  <section>
+    <h2>{{ perfil.name }} <small>(@{{ perfil.username }})</small></h2>
+    <p><small>Membro desde {{ perfil.criado_em }}</small></p>
+    <p>
+      <strong>{{ perfil.total_seguidores }}</strong> seguidores |
+      <strong>{{ perfil.total_seguindo }}</strong> seguindo |
+      <strong>{{ perfil.total_amigos }}</strong> amigos
+    </p>
+
+    <!-- Ações caso seja o perfil de OUTRO usuário -->
+    {% if not eh_proprio_perfil %}
+      <div>
+        {% if relacao.segue %}
+          <button type="button" class="secundario" onclick="acaoUsuario('{{ perfil.username }}', 'deixar-de-seguir')">
+            Deixar de seguir
+          </button>
+        {% else %}
+          <button type="button" onclick="acaoUsuario('{{ perfil.username }}', 'seguir')">
+            Seguir
+          </button>
+        {% endif %}
+
+        <input id="motivo-acao" placeholder="Motivo para silenciar ou bloquear (opcional)">
+        <button type="button" class="secundario" onclick="acaoUsuario('{{ perfil.username }}', 'mutar')">
+          {{ "Silenciado" if relacao.silenciou else "Silenciar" }}
+        </button>
+        <button type="button" class="perigo" onclick="acaoUsuario('{{ perfil.username }}', 'bloquear')">
+          {{ "Bloqueado" if relacao.bloqueou else "Bloquear" }}
+        </button>
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- Seções exclusivas quando você está no SEU próprio perfil -->
+  {% if eh_proprio_perfil %}
+    <section>
+      <h2>Editar meu perfil</h2>
+      <form id="form-editar-perfil">
+        <label for="editar-nome">Novo nome de exibição</label>
+        <input id="editar-nome" placeholder="Deixe vazio para manter ({{ perfil.name }})">
+
+        <label for="editar-usuario">Novo nome de usuário</label>
+        <input id="editar-usuario" placeholder="Deixe vazio para manter (@{{ perfil.username }})">
+
+        <button type="submit">Salvar alterações</button>
+      </form>
+    </section>
+
+    <section>
+      <h2>Buscar pessoas</h2>
+      <form id="form-buscar-usuarios">
+        <input id="busca-usuario" placeholder="Digite parte do nome de usuário..." required>
+        <button type="submit">Buscar</button>
+      </form>
+      <ul id="lista-usuarios-encontrados"></ul>
+    </section>
+  {% endif %}
+
+  <!-- Publicações do Usuário -->
+  <section>
+    <h2>Publicações de @{{ perfil.username }}</h2>
+
+    {% if posts %}
+      <ul>
+        {% for post in posts %}
+          <li>
+            <article>
+              <header>
+                {% if post.comunidade %}
+                  <span>em <em>{{ post.comunidade }}</em></span>
+                {% endif %}
+                {% if post.topico %}
+                  <span>• Tópico: <strong>{{ post.topico }}</strong></span>
+                {% endif %}
+                <small>({{ post.data_criacao }})</small>
+              </header>
+
+              <p>{{ post.conteudo }}</p>
+
+              {% if post.hashtags %}
+                <p>
+                  {% for tag in post.hashtags %}
+                    <span>#{{ tag }}</span>
+                  {% endfor %}
+                </p>
+              {% endif %}
+
+              <footer>
+                <small>
+                  Curtidas: <span id="curtidas-{{ post.id }}">{{ post.total_curtidas }}</span> |
+                  Comentários: <span id="comentarios-count-{{ post.id }}">{{ post.total_comentarios }}</span> |
+                  Compartilhamentos: <span id="compartilhamentos-{{ post.id }}">{{ post.total_compartilhamentos }}</span>
+                </small>
+                <div>
+                  <button type="button" onclick="curtirPost('{{ post.id }}')">Curtir</button>
+                  <button type="button" class="secundario" onclick="compartilharPost('{{ post.id }}')">Compartilhar</button>
+                  <button type="button" class="secundario" onclick="carregarComentarios('{{ post.id }}')">Ver comentários</button>
+                </div>
+                <form onsubmit="enviarComentario(event, '{{ post.id }}')">
+                  <input id="input-comentario-{{ post.id }}" placeholder="Escreva um comentário..." required>
+                  <button type="submit">Comentar</button>
+                </form>
+                <ul id="lista-comentarios-{{ post.id }}" hidden></ul>
+              </footer>
+            </article>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>Nenhuma publicação ainda.</p>
+    {% endif %}
+  </section>
+{% endblock %}

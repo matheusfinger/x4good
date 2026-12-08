@@ -1,21 +1,8 @@
-// Front-end simples do X4Good: usa só as rotas de app/routes/users.py
-//   POST /users/                         criar usuário
-//   GET  /users/<busca>                  buscar usuários
-//   PUT  /users/<usuario>                editar perfil
-//   POST /users/<alvo>/seguir            seguir (cria FOLLOWS e, se for mútuo, AMIGO_DE)
-//   POST /users/<alvo>/deixar-de-seguir  deixar de seguir
-//   POST /users/<alvo>/bloquear          bloquear (BLOQUEOU)
-//   POST /users/<alvo>/mutar             silenciar (SILENCIOU)
-// e as de app/routes/content.py (ver a seção PUBLICAÇÕES, mais abaixo)
-
 const $ = (id) => document.getElementById(id);
+const USUARIO_ATUAL = document.body.dataset.usuario || "";
 
-// O "usuário logado" fica guardado no navegador (não há senha nem login real).
-let eu = localStorage.getItem("usuario");
+// ---------- Utilidades ----------
 
-// ---------- utilitários ----------
-
-// Chama o backend e devolve { ok, dados }. Nunca lança erro.
 async function chamar(metodo, caminho, corpo) {
   try {
     const resposta = await fetch(caminho, {
@@ -33,201 +20,351 @@ async function chamar(metodo, caminho, corpo) {
   }
 }
 
-// Mostra a mensagem do servidor ("mensagem" = sucesso, "erro" = falha).
-function avisar(dados, ok) {
+function mostrarMensagem(texto, ok = true) {
   const aviso = $("aviso");
-  aviso.textContent = dados.mensagem || dados.erro || (ok ? "Pronto!" : "Algo deu errado.");
-  aviso.className = ok ? "ok" : "erro";
+  if (!aviso) {
+    alert(texto);
+    return;
+  }
+  aviso.textContent = texto;
+  aviso.className = ok ? "aviso sucesso" : "aviso erro";
   aviso.hidden = false;
 }
 
-// Troca entre a tela de entrada e a tela do usuário logado.
-function desenharTela() {
-  const logado = Boolean(eu);
-  $("tela-entrada").hidden = logado;
-  $("tela-usuario").hidden = !logado;
-  $("topo-usuario").hidden = !logado;
-  $("nome-eu").textContent = eu ? "@" + eu : "";
-}
+// ---------- Ações do Dashboard (Posts, Comentários, Comunidades e Eventos) ----------
 
-function entrar(usuario) {
-  eu = usuario;
-  localStorage.setItem("usuario", usuario);
-  $("aviso").hidden = true;
-  desenharTela();
-  carregarPublicacoes();
-}
-
-// ---------- entrar e criar conta ----------
-
-$("form-entrar").onsubmit = async (e) => {
-  e.preventDefault();
-  const nome = $("entrar-usuario").value.trim().replace(/^@/, "");
-  // A busca do backend é "contém"; aqui exigimos o nome exato.
-  const { ok, dados } = await chamar("GET", "/users/" + encodeURIComponent(nome));
-  const achou = ok && dados.usuarios.some((u) => u.nome_usuario === nome);
-  if (achou) return entrar(nome);
-  avisar({ erro: ok ? "Usuário não encontrado." : dados.erro }, false);
-};
-
-$("form-criar").onsubmit = async (e) => {
-  e.preventDefault();
-  const nomeUsuario = $("criar-usuario").value.trim().replace(/^@/, "");
-  const { ok, dados } = await chamar("POST", "/users/", {
-    nome_usuario: nomeUsuario,
-    nome: $("criar-nome").value.trim(),
+async function curtirPost(postId) {
+  const { ok, dados } = await chamar("POST", `/posts/${postId}/curtir`, {
+    nome_usuario: USUARIO_ATUAL,
   });
-  if (ok) return entrar(nomeUsuario);
-  avisar(dados, false);
-};
-
-$("btn-sair").onclick = () => {
-  localStorage.removeItem("usuario");
-  eu = null;
-  $("resultados").replaceChildren();
-  $("publicacoes").replaceChildren();
-  desenharTela();
-};
-
-// ---------- buscar e relacionar ----------
-
-$("form-buscar").onsubmit = async (e) => {
-  e.preventDefault();
-  const { ok, dados } = await chamar("GET", "/users/" + encodeURIComponent($("busca").value.trim()));
-  $("aviso").hidden = true;
-  const lista = $("resultados");
-  lista.replaceChildren();
-  if (!ok) return avisar(dados, false);
-  dados.usuarios.forEach((u) => lista.append(linhaUsuario(u)));
-};
-
-// Cria um <li> com o nome da pessoa e os botões de ação.
-function linhaUsuario(u) {
-  const li = document.createElement("li");
-  const texto = document.createElement("span");
-  texto.textContent = `${u.nome} (@${u.nome_usuario})`;
-  li.append(texto);
-
-  if (u.nome_usuario === eu) return li; // não mostra ações para si mesmo
-
-  const acoes = [
-    ["Seguir", "seguir", () => ({ origem: "busca" })],
-    ["Deixar de seguir", "deixar-de-seguir", () => ({})],
-    ["Silenciar", "mutar", () => ({ motivo: $("motivo").value })],
-    ["Bloquear", "bloquear", () => ({ motivo: $("motivo").value })],
-  ];
-  acoes.forEach(([rotulo, rota, extra]) => {
-    const botao = document.createElement("button");
-    botao.textContent = rotulo;
-    botao.className = rota === "bloquear" ? "perigo" : "secundario";
-    botao.onclick = async () => {
-      const corpo = { nome_usuario: eu, ...extra() };
-      const { ok, dados } = await chamar("POST", `/users/${encodeURIComponent(u.nome_usuario)}/${rota}`, corpo);
-      avisar(dados, ok);
-    };
-    li.append(botao);
-  });
-  return li;
-}
-
-// ---------- editar perfil ----------
-
-$("form-editar").onsubmit = async (e) => {
-  e.preventDefault();
-  const nomeNovo = $("editar-nome").value.trim();
-  const usuarioNovo = $("editar-usuario").value.trim().replace(/^@/, "");
-  const { ok, dados } = await chamar("PUT", "/users/" + encodeURIComponent(eu), {
-    nome_novo: nomeNovo,
-    nome_usuario_novo: usuarioNovo,
-  });
-  if (ok && usuarioNovo) entrar(usuarioNovo); // o nome de usuário mudou: atualiza o logado
-  avisar(dados, ok);
-  if (ok) e.target.reset();
-};
-
-// ---------- PUBLICAÇÕES ----------
-// Listar já existe no backend. Criar ainda é TODO em content.py: quando ele for implementado,
-// só é preciso conferir o que está nesta seção (rotas, corpo enviado e nomes dos campos lidos).
-
-const ROTA_PUBLICACOES = "/content/posts"; // GET lista, POST cria
-
-// Corpo enviado ao criar uma publicação. AJUSTAR aqui se o backend usar outros nomes.
-function montarCorpoPublicacao(conteudo, hashtags) {
-  return { nome_usuario: eu, conteudo, hashtags };
-}
-
-// Converte uma publicação do backend para os nomes usados na tela.
-// O GET atual devolve: id, content, created_at, author, community, hashtags.
-function lerPublicacao(p) {
-  return {
-    autor: p.author || p.autor,
-    conteudo: p.content || p.conteudo,
-    data: p.created_at || p.criado_em,
-    comunidade: p.community || p.comunidade,
-    hashtags: p.hashtags || [],
-  };
-}
-
-async function carregarPublicacoes() {
-  const { ok, dados } = await chamar("GET", ROTA_PUBLICACOES);
-  const lista = $("publicacoes");
-  lista.replaceChildren();
-  if (!ok) return avisar({ erro: "Não foi possível carregar as publicações. " + (dados.erro || "") }, false);
-  const posts = Array.isArray(dados) ? dados : dados.posts || [];
-  if (!posts.length) {
-    const vazio = document.createElement("li");
-    vazio.textContent = "Nenhuma publicação ainda.";
-    lista.append(vazio);
-  }
-  posts.map(lerPublicacao).forEach((p) => lista.append(linhaPublicacao(p)));
-}
-
-// Cria um <li> com autor, data, texto e hashtags.
-function linhaPublicacao(p) {
-  const li = document.createElement("li");
-  li.className = "publicacao";
-  const cabecalho = document.createElement("div");
-  const autor = document.createElement("span");
-  autor.className = "autor";
-  autor.textContent = "@" + p.autor;
-  const data = document.createElement("span");
-  data.className = "data";
-  data.textContent = p.data ? "  ·  " + new Date(p.data).toLocaleString("pt-BR") : "";
-  cabecalho.append(autor, data);
-  const texto = document.createElement("p");
-  texto.textContent = p.conteudo;
-  li.append(cabecalho, texto);
-  const marcas = p.hashtags.map((t) => "#" + t);
-  if (p.comunidade) marcas.unshift("em " + p.comunidade);
-  if (marcas.length) {
-    const tags = document.createElement("div");
-    tags.className = "tags";
-    tags.textContent = marcas.join("  ");
-    li.append(tags);
-  }
-  return li;
-}
-
-$("form-publicar").onsubmit = async (e) => {
-  e.preventDefault();
-  const hashtags = $("pub-hashtags").value
-    .split(",")
-    .map((t) => t.trim().replace(/^#/, ""))
-    .filter(Boolean);
-  const { ok, dados, status } = await chamar(
-    "POST", ROTA_PUBLICACOES, montarCorpoPublicacao($("pub-conteudo").value.trim(), hashtags));
-  if (status === 404 || status === 405) {
-    return avisar({ erro: "Criar publicação ainda não foi implementado no backend (content.py)." }, false);
-  }
-  avisar(dados, ok);
   if (ok) {
-    e.target.reset();
-    carregarPublicacoes();
+    const span = $(`curtidas-${postId}`);
+    if (span) span.textContent = Number(span.textContent) + 1;
+  } else {
+    mostrarMensagem(dados.erro || "Erro ao curtir.", false);
   }
-};
+}
 
-$("btn-atualizar").onclick = carregarPublicacoes;
+async function compartilharPost(postId) {
+  const { ok, dados } = await chamar("POST", `/posts/${postId}/compartilhar`, {
+    nome_usuario: USUARIO_ATUAL,
+  });
+  if (ok) {
+    const span = $(`compartilhamentos-${postId}`);
+    if (span) span.textContent = Number(span.textContent) + 1;
+    mostrarMensagem(dados.mensagem || "Publicação compartilhada!", true);
+  } else {
+    mostrarMensagem(dados.erro || "Erro ao compartilhar.", false);
+  }
+}
 
-// ---------- início ----------
-desenharTela();
-if (eu) carregarPublicacoes();
+async function carregarComentarios(postId) {
+  const lista = $(`lista-comentarios-${postId}`);
+  if (!lista) return;
+
+  const { ok, dados } = await chamar("GET", `/posts/${postId}/comentarios`);
+  if (!ok) return;
+
+  lista.innerHTML = dados.length
+    ? dados
+        .map(
+          (c) =>
+            `<li><strong>@${c.autor}:</strong> ${c.conteudo} <small>(${c.data_criacao})</small></li>`
+        )
+        .join("")
+    : "<li><em>Nenhum comentário ainda.</em></li>";
+  lista.hidden = false;
+}
+
+async function enviarComentario(event, postId) {
+  event.preventDefault();
+  const input = $(`input-comentario-${postId}`);
+  const conteudo = input.value.trim();
+  if (!conteudo) return;
+
+  const { ok, dados } = await chamar("POST", `/posts/${postId}/comentarios`, {
+    nome_usuario: USUARIO_ATUAL,
+    conteudo,
+  });
+
+  if (ok) {
+    input.value = "";
+    const span = $(`comentarios-count-${postId}`);
+    if (span) span.textContent = Number(span.textContent) + 1;
+    carregarComentarios(postId);
+  } else {
+    mostrarMensagem(dados.erro || "Erro ao comentar.", false);
+  }
+}
+
+async function entrarComunidade(comunidadeId) {
+  const { ok, dados } = await chamar("POST", `/comunidades/${comunidadeId}/entrar`, {
+    nome_usuario: USUARIO_ATUAL,
+  });
+  mostrarMensagem(dados.mensagem || dados.erro, ok);
+}
+
+async function participarEvento(eventoId) {
+  const { ok, dados } = await chamar("POST", `/eventos/${eventoId}/participar`, {
+    nome_usuario: USUARIO_ATUAL,
+    status: "confirmado",
+  });
+  mostrarMensagem(dados.mensagem || dados.erro, ok);
+}
+
+// ---------- Página: Criar Publicação (criar_post.html) ----------
+
+const checkboxAnuncio = $("eh_anuncio");
+const camposAnuncio = $("campos-anuncio");
+
+if (checkboxAnuncio && camposAnuncio) {
+  checkboxAnuncio.addEventListener("change", () => {
+    camposAnuncio.hidden = !checkboxAnuncio.checked;
+  });
+}
+
+const formCriarPost = $("form-criar-post");
+if (formCriarPost) {
+  formCriarPost.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const hashtags = $("hashtags").value
+      .split(",")
+      .map((t) => t.trim().replace(/^#/, ""))
+      .filter(Boolean);
+
+    const marcados = $("marcados").value
+      .split(",")
+      .map((u) => u.trim().replace(/^@/, ""))
+      .filter(Boolean);
+
+    const midiaUrl = $("midia_url").value.trim();
+    const midias = midiaUrl ? [{ url: midiaUrl, tipo: $("midia_tipo").value }] : [];
+
+    const payload = {
+      nome_usuario: USUARIO_ATUAL,
+      conteudo: $("conteudo").value.trim(),
+      visibilidade: $("visibilidade").value,
+      idioma: $("idioma").value,
+      topico: $("topico").value.trim() || null,
+      comunidade_id: $("comunidade_id").value || null,
+      hashtags,
+      marcados,
+      midias,
+      eh_anuncio: checkboxAnuncio ? checkboxAnuncio.checked : false,
+      titulo: $("anuncio_titulo").value.trim(),
+      url_destino: $("anuncio_url").value.trim(),
+      topico_alvo: $("anuncio_topico").value.trim(),
+      expira_em: $("anuncio_expira").value || null,
+    };
+
+    const { ok, dados } = await chamar("POST", "/posts/", payload);
+    if (ok) {
+      window.location.href = "/dashboard";
+    } else {
+      mostrarMensagem(dados.erro || "Erro ao criar publicação.", false);
+    }
+  });
+}
+
+// ---------- Página: Perfil e Busca de Usuários (perfil.html) ----------
+
+async function acaoUsuario(alvo, acao) {
+  const motivoInput = $("motivo-acao");
+  const corpo = { nome_usuario: USUARIO_ATUAL };
+
+  if (acao === "seguir") corpo.origem = "perfil";
+  if ((acao === "mutar" || acao === "bloquear") && motivoInput && motivoInput.value.trim()) {
+    corpo.motivo = motivoInput.value.trim();
+  }
+
+  const { ok, dados } = await chamar("POST", `/users/${encodeURIComponent(alvo)}/${acao}`, corpo);
+  if (ok) {
+    window.location.reload();
+  } else {
+    mostrarMensagem(dados.erro || "Erro ao executar ação.", false);
+  }
+}
+
+const formEditarPerfil = $("form-editar-perfil");
+if (formEditarPerfil) {
+  formEditarPerfil.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const nomeNovo = $("editar-nome").value.trim();
+    const usuarioNovo = $("editar-usuario").value.trim().replace(/^@/, "");
+
+    const { ok, dados } = await chamar("PUT", `/users/${encodeURIComponent(USUARIO_ATUAL)}`, {
+      nome_novo: nomeNovo,
+      nome_usuario_novo: usuarioNovo,
+    });
+
+    if (ok) {
+      const destino = usuarioNovo || USUARIO_ATUAL;
+      window.location.href = `/perfil/${encodeURIComponent(destino)}`;
+    } else {
+      mostrarMensagem(dados.erro || "Erro ao atualizar perfil.", false);
+    }
+  });
+}
+
+const formBuscarUsuarios = $("form-buscar-usuarios");
+if (formBuscarUsuarios) {
+  formBuscarUsuarios.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const termo = $("busca-usuario").value.trim();
+    const lista = $("lista-usuarios-encontrados");
+    lista.innerHTML = "";
+
+    const { ok, dados } = await chamar("GET", `/users/${encodeURIComponent(termo)}`);
+    if (!ok) {
+      mostrarMensagem(dados.erro || "Nenhum usuário encontrado.", false);
+      return;
+    }
+
+    dados.usuarios.forEach((u) => {
+      const li = document.createElement("li");
+      li.innerHTML = `<a href="/perfil/${encodeURIComponent(u.nome_usuario)}"><strong>${u.nome}</strong> (@${u.nome_usuario})</a>`;
+      lista.appendChild(li);
+    });
+  });
+}
+
+// ---------- Página: Comunidades (comunidades.html) ----------
+
+const formCriarComunidade = $("form-criar-comunidade");
+if (formCriarComunidade) {
+  formCriarComunidade.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const payload = {
+      nome_usuario: USUARIO_ATUAL,
+      nome: $("com-nome").value.trim(),
+      descricao: $("com-descricao").value.trim(),
+      icone_url: $("com-icone").value.trim(),
+      privada: $("com-privada").checked,
+    };
+
+    const { ok, dados } = await chamar("POST", "/comunidades/", payload);
+    if (ok) {
+      window.location.reload();
+    } else {
+      mostrarMensagem(dados.erro || "Erro ao criar comunidade.", false);
+    }
+  });
+}
+
+const formFiltrarComunidades = $("form-filtrar-comunidades");
+if (formFiltrarComunidades) {
+  formFiltrarComunidades.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const termo = $("filtro-comunidade").value.trim();
+    window.location.href = termo
+      ? `/comunidades/painel?busca=${encodeURIComponent(termo)}`
+      : "/comunidades/painel";
+  });
+}
+
+async function entrarComunidadeEAtualizar(comunidadeId) {
+  const { ok, dados } = await chamar("POST", `/comunidades/${comunidadeId}/entrar`, {
+    nome_usuario: USUARIO_ATUAL,
+  });
+  if (ok) {
+    window.location.reload();
+  } else {
+    mostrarMensagem(dados.erro || "Erro ao entrar na comunidade.", false);
+  }
+}
+
+async function sairComunidade(comunidadeId) {
+  const { ok, dados } = await chamar("DELETE", `/comunidades/${comunidadeId}/sair`, {
+    nome_usuario: USUARIO_ATUAL,
+  });
+  if (ok) {
+    window.location.reload();
+  } else {
+    mostrarMensagem(dados.erro || "Erro ao sair da comunidade.", false);
+  }
+}
+
+async function verPostsComunidade(comunidadeId, nomeComunidade) {
+  const secao = $("secao-posts-comunidade");
+  const titulo = $("titulo-posts-comunidade");
+  const lista = $("lista-posts-comunidade");
+
+  const { ok, dados } = await chamar("GET", `/comunidades/${comunidadeId}/posts`);
+  if (!ok) {
+    mostrarMensagem("Não foi possível carregar as publicações da comunidade.", false);
+    return;
+  }
+
+  titulo.textContent = `Publicações em ${nomeComunidade}`;
+  lista.innerHTML = dados.length
+    ? dados
+        .map(
+          (p) => `
+            <li>
+              <article>
+                <header>
+                  <a href="/perfil/${encodeURIComponent(p.autor)}"><strong>@${p.autor}</strong></a>
+                  ${p.topico ? `<span>• Tópico: <strong>${p.topico}</strong></span>` : ""}
+                  <small>(${p.data_criacao})</small>
+                </header>
+                <p>${p.conteudo}</p>
+                <footer>
+                  <small>Curtidas: ${p.total_curtidas} | Comentários: ${p.total_comentarios}</small>
+                </footer>
+              </article>
+            </li>`
+        )
+        .join("")
+    : "<li><em>Nenhuma publicação nesta comunidade ainda.</em></li>";
+
+  secao.hidden = false;
+  secao.scrollIntoView({ behavior: "smooth" });
+}
+
+// ---------- Página: Eventos (eventos.html) ----------
+
+const formCriarEvento = $("form-criar-evento");
+if (formCriarEvento) {
+  formCriarEvento.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const payload = {
+      nome_usuario: USUARIO_ATUAL,
+      nome: $("evt-nome").value.trim(),
+      data_evento: $("evt-data").value,
+      link_transmissao: $("evt-transmissao").value.trim(),
+      link_calendario: $("evt-calendario").value.trim(),
+      comunidade_id: $("evt-comunidade").value || null,
+    };
+
+    const { ok, dados } = await chamar("POST", "/eventos/", payload);
+    if (ok) {
+      window.location.reload();
+    } else {
+      mostrarMensagem(dados.erro || "Erro ao criar evento.", false);
+    }
+  });
+}
+
+async function participarEventoEAtualizar(eventoId, status = "confirmado") {
+  const { ok, dados } = await chamar("POST", `/eventos/${eventoId}/participar`, {
+    nome_usuario: USUARIO_ATUAL,
+    status,
+  });
+  if (ok) {
+    window.location.reload();
+  } else {
+    mostrarMensagem(dados.erro || "Erro ao confirmar participação.", false);
+  }
+}
+
+async function cancelarParticipacaoEvento(eventoId) {
+  const { ok, dados } = await chamar("DELETE", `/eventos/${eventoId}/participar`, {
+    nome_usuario: USUARIO_ATUAL,
+  });
+  if (ok) {
+    window.location.reload();
+  } else {
+    mostrarMensagem(dados.erro || "Erro ao cancelar participação.", false);
+  }
+}

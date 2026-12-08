@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Comunidades — X4Good{% endblock %}
+
+{% block content %}
+  <!-- Criar Nova Comunidade -->
+  <section>
+    <h2>Criar Nova Comunidade</h2>
+    <form id="form-criar-comunidade">
+      <label for="com-nome">Nome da comunidade</label>
+      <input id="com-nome" placeholder="ex.: Bioinformática UFC" required autofocus>
+
+      <label for="com-descricao">Descrição</label>
+      <textarea id="com-descricao" rows="2" placeholder="Sobre o que é este grupo? (opcional)"></textarea>
+
+      <label for="com-icone">URL do ícone (opcional)</label>
+      <input id="com-icone" type="url" placeholder="https://...">
+
+      <label>
+        <input type="checkbox" id="com-privada"> Comunidade privada
+      </label>
+
+      <button type="submit">Criar comunidade</button>
+    </form>
+  </section>
+
+  <!-- Buscar e Listar Comunidades -->
+  <section>
+    <h2>Explorar Comunidades</h2>
+    <form id="form-filtrar-comunidades">
+      <input id="filtro-comunidade" value="{{ busca }}" placeholder="Buscar comunidade pelo nome...">
+      <button type="submit" class="secundario">Filtrar</button>
+      {% if busca %}
+        <a href="{{ url_for('pages.comunidades') }}"><button type="button" class="secundario">Limpar</button></a>
+      {% endif %}
+    </form>
+
+    {% if comunidades %}
+      <ul>
+        {% for c in comunidades %}
+          <li>
+            <article>
+              <header>
+                {% if c.icone_url %}
+                  <img src="{{ c.icone_url }}" alt="Ícone de {{ c.nome }}" width="32" height="32">
+                {% endif %}
+                <strong>{{ c.nome }}</strong>
+                <span>{{ "[Privada]" if c.privada else "[Pública]" }}</span>
+                <small>• {{ c.total_membros }} membros • {{ c.total_posts }} publicações</small>
+              </header>
+
+              <p>{{ c.descricao or "Sem descrição." }}</p>
+
+              <div>
+                {% if c.sou_membro %}
+                  <button type="button" class="secundario" onclick="sairComunidade('{{ c.id }}')">Sair da comunidade</button>
+                {% else %}
+                  <button type="button" onclick="entrarComunidadeEAtualizar('{{ c.id }}')">Entrar</button>
+                {% endif %}
+
+                <button type="button" class="secundario" onclick="verPostsComunidade('{{ c.id }}', '{{ c.nome }}')">
+                  Ver publicações
+                </button>
+              </div>
+            </article>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>Nenhuma comunidade encontrada.</p>
+    {% endif %}
+  </section>
+
+  <!-- Área dinâmica para exibir posts da comunidade selecionada -->
+  <section id="secao-posts-comunidade" hidden>
+    <h2 id="titulo-posts-comunidade">Publicações da Comunidade</h2>
+    <ul id="lista-posts-comunidade"></ul>
+  </section>
+{% endblock %}

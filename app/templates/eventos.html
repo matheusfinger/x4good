@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}Eventos — X4Good{% endblock %}
+
+{% block content %}
+  <!-- Criar Novo Evento -->
+  <section>
+    <h2>Criar Novo Evento On-line</h2>
+    <form id="form-criar-evento">
+      <label for="evt-nome">Nome do evento</label>
+      <input id="evt-nome" placeholder="ex.: Workshop de Grafos com Neo4j" required autofocus>
+
+      <label for="evt-data">Data e horário</label>
+      <input id="evt-data" type="datetime-local" required>
+
+      <label for="evt-transmissao">Link da transmissão / sala (opcional)</label>
+      <input id="evt-transmissao" type="url" placeholder="https://meet.google.com/...">
+
+      <label for="evt-calendario">Link do Google Calendar (opcional)</label>
+      <input id="evt-calendario" type="url" placeholder="https://calendar.google.com/...">
+
+      <label for="evt-comunidade">Comunidade organizadora (opcional)</label>
+      <select id="evt-comunidade">
+        <option value="">Evento geral (sem comunidade)</option>
+        {% for c in comunidades %}
+          <option value="{{ c.id }}">{{ c.nome }}</option>
+        {% endfor %}
+      </select>
+
+      <button type="submit">Criar evento</button>
+    </form>
+  </section>
+
+  <!-- Listar Eventos -->
+  <section>
+    <h2>Agenda de Eventos</h2>
+
+    <div>
+      {% if mostrar_todos %}
+        <a href="{{ url_for('pages.eventos') }}"><button type="button" class="secundario">Mostrar apenas próximos</button></a>
+      {% else %}
+        <a href="{{ url_for('pages.eventos', todos='true') }}"><button type="button" class="secundario">Incluir eventos encerrados</button></a>
+      {% endif %}
+    </div>
+
+    {% if eventos %}
+      <ul>
+        {% for e in eventos %}
+          <li>
+            <article>
+              <header>
+                <strong>{{ e.nome }}</strong>
+                {% if e.comunidade %}
+                  <span>• Comunidade: <em>{{ e.comunidade }}</em></span>
+                {% endif %}
+                <small>• Organizado por @{{ e.criador }}</small>
+              </header>
+
+              <p>
+                <strong>Data:</strong> {{ e.data_evento }} |
+                <strong>Participantes:</strong> {{ e.total_participantes }}
+              </p>
+
+              <p>
+                {% if e.link_transmissao %}
+                  <a href="{{ e.link_transmissao }}" target="_blank">Acessar transmissão</a>
+                {% endif %}
+                {% if e.link_transmissao and e.link_calendario %} | {% endif %}
+                {% if e.link_calendario %}
+                  <a href="{{ e.link_calendario }}" target="_blank">Adicionar ao calendário</a>
+                {% endif %}
+              </p>
+
+              <div>
+                {% if e.meu_status == "confirmado" %}
+                  <span><strong>Presença confirmada</strong></span>
+                  <button type="button" class="secundario" onclick="cancelarParticipacaoEvento('{{ e.id }}')">Cancelar presença</button>
+                {% elif e.meu_status == "interessado" %}
+                  <span><em>Marcado como interessado</em></span>
+                  <button type="button" onclick="participarEventoEAtualizar('{{ e.id }}', 'confirmado')">Confirmar presença</button>
+                  <button type="button" class="secundario" onclick="cancelarParticipacaoEvento('{{ e.id }}')">Remover interesse</button>
+                {% else %}
+                  <button type="button" onclick="participarEventoEAtualizar('{{ e.id }}', 'confirmado')">Confirmar presença</button>
+                  <button type="button" class="secundario" onclick="participarEventoEAtualizar('{{ e.id }}', 'interessado')">Tenho interesse</button>
+                {% endif %}
+              </div>
+            </article>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>Nenhum evento encontrado.</p>
+    {% endif %}
+  </section>
+{% endblock %}

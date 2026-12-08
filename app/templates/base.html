@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}X4Good{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body data-usuario="{{ session['usuario']['username'] }}">
+  <header>
+    <h1><a href="{{ url_for('pages.dashboard') }}">X4Good</a></h1>
+
+    <nav>
+      <a href="{{ url_for('pages.dashboard') }}">Dashboard</a>
+      <a href="{{ url_for('pages.novo_post') }}">+ Novo Post</a>
+      <a href="{{ url_for('pages.comunidades') }}">Comunidades</a>
+      <a href="{{ url_for('pages.eventos') }}">Eventos</a>
+      <a href="{{ url_for('pages.perfil', username=session['usuario']['username']) }}">Meu Perfil (@{{ session["usuario"]["username"] }})</a>
+      <a href="{{ url_for('users.sair') }}" class="secundario">Sair</a>
+    </nav>
+  </header>
+
+  <main>
+    {% with mensagens = get_flashed_messages(with_categories=true) %}
+      {% if mensagens %}
+        {% for categoria, texto in mensagens %}
+          <p class="aviso {{ categoria }}">{{ texto }}</p>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+    <script src="{{ url_for('static', filename='js/app.js', v=3) }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — X4Good{% endblock %}
+
+{% block content %}
+  <!-- Barra de ações rápidas -->
+  <section>
+    <h2>Olá, {{ usuario.name }}!</h2>
+    <div>
+      <a href="{{ url_for('pages.novo_post') }}"><button type="button">+ Criar Publicação</button></a>
+      <a href="#comunidades"><button type="button" class="secundario">Comunidades</button></a>
+      <a href="#eventos"><button type="button" class="secundario">Eventos</button></a>
+    </div>
+  </section>
+
+  <!-- Feed de Publicações -->
+  <section>
+    <h2>Feed de Publicações</h2>
+
+    {% if posts %}
+      <ul id="lista-posts">
+        {% for post in posts %}
+          <li>
+            <article data-post-id="{{ post.id }}">
+              <header>
+                <a href="{{ url_for('pages.perfil', username=post.autor) }}"><strong>@{{ post.autor }}</strong></a>
+                {% if post.eh_anuncio %}
+                  <span><strong>[Patrocinado]</strong></span>
+                {% endif %}
+                {% if post.comunidade %}
+                  <span>em <em>{{ post.comunidade }}</em></span>
+                {% endif %}
+                {% if post.topico %}
+                  <span>• Tópico: <strong>{{ post.topico }}</strong></span>
+                {% endif %}
+                <small>({{ post.data_criacao }})</small>
+              </header>
+
+              {% if post.titulo_anuncio %}
+                <h3>{{ post.titulo_anuncio }}</h3>
+              {% endif %}
+
+              <p>{{ post.conteudo }}</p>
+
+              {% if post.url_destino %}
+                <p><a href="{{ post.url_destino }}" target="_blank">Saiba mais</a></p>
+              {% endif %}
+
+              {% if post.midias %}
+                <div>
+                  {% for midia in post.midias %}
+                    {% if midia.tipo == "mp4" %}
+                      <video src="{{ midia.url }}" controls width="320"></video>
+                    {% else %}
+                      <img src="{{ midia.url }}" alt="Mídia da publicação" width="320">
+                    {% endif %}
+                  {% endfor %}
+                </div>
+              {% endif %}
+
+              {% if post.hashtags %}
+                <p>
+                  {% for tag in post.hashtags %}
+                    <span>#{{ tag }}</span>
+                  {% endfor %}
+                </p>
+              {% endif %}
+
+              {% if post.marcados %}
+                <p><small>Marcados: {% for m in post.marcados %}@{{ m }} {% endfor %}</small></p>
+              {% endif %}
+
+              <!-- Contadores e Botões de Interação -->
+              <footer>
+                <p>
+                  <small>
+                    Curtidas: <span id="curtidas-{{ post.id }}">{{ post.total_curtidas }}</span> |
+                    Comentários: <span id="comentarios-count-{{ post.id }}">{{ post.total_comentarios }}</span> |
+                    Compartilhamentos: <span id="compartilhamentos-{{ post.id }}">{{ post.total_compartilhamentos }}</span>
+                  </small>
+                </p>
+
+                <div>
+                  <button type="button" onclick="curtirPost('{{ post.id }}')">Curtir</button>
+                  <button type="button" class="secundario" onclick="compartilharPost('{{ post.id }}')">Compartilhar</button>
+                  <button type="button" class="secundario" onclick="carregarComentarios('{{ post.id }}')">Ver comentários</button>
+                </div>
+
+                <!-- Formulário rápido de comentário -->
+                <form onsubmit="enviarComentario(event, '{{ post.id }}')">
+                  <input id="input-comentario-{{ post.id }}" placeholder="Escreva um comentário..." required>
+                  <button type="submit">Comentar</button>
+                </form>
+
+                <ul id="lista-comentarios-{{ post.id }}" hidden></ul>
+              </footer>
+            </article>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>Nenhuma publicação encontrada ainda. Crie a primeira!</p>
+    {% endif %}
+  </section>
+
+  <!-- Comunidades em Destaque -->
+  <section id="comunidades">
+    <h2>Comunidades</h2>
+    {% if comunidades %}
+      <ul>
+        {% for c in comunidades %}
+          <li>
+            <strong>{{ c.nome }}</strong> — {{ c.descricao or "Sem descrição" }}
+            ({{ c.total_membros }} membros)
+            <button type="button" class="secundario" onclick="entrarComunidade('{{ c.id }}')">Entrar</button>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>Nenhuma comunidade cadastrada ainda.</p>
+    {% endif %}
+  </section>
+
+  <!-- Próximos Eventos -->
+  <section id="eventos">
+    <h2>Próximos Eventos</h2>
+    {% if eventos %}
+      <ul>
+        {% for e in eventos %}
+          <li>
+            <strong>{{ e.nome }}</strong> — {{ e.data_evento }}
+            {% if e.link_transmissao %}
+              (<a href="{{ e.link_transmissao }}" target="_blank">Acessar sala</a>)
+            {% endif %}
+            <button type="button" class="secundario" onclick="participarEvento('{{ e.id }}')">Confirmar presença</button>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>Nenhum evento próximo.</p>
+    {% endif %}
+  </section>
+{% endblock %}

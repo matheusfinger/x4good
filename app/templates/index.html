@@ -3,76 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>X4Good</title>
+  <title>X4Good — Bem-vindo</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-  <header>
-    <h1>X4Good</h1>
-    <div id="topo-usuario" hidden>
-      <span>Olá, <strong id="nome-eu"></strong></span>
-      <button id="btn-sair" type="button" class="secundario">Sair</button>
-    </div>
-  </header>
-
   <main>
-    <!-- Aviso com a resposta do servidor (sucesso ou erro) -->
-    <p id="aviso" hidden></p>
+    {% with mensagens = get_flashed_messages(with_categories=true) %}
+      {% if mensagens %}
+        {% for categoria, texto in mensagens %}
+          <p class="aviso {{ categoria }}">{{ texto }}</p>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
 
-    <!-- TELA 1: entrar ou criar conta (só aparece sem usuário logado) -->
-    <div id="tela-entrada">
-      <section>
-        <h2>Entrar</h2>
-        <form id="form-entrar">
-          <input id="entrar-usuario" placeholder="seu nome de usuário" required>
-          <button>Entrar</button>
-        </form>
-      </section>
+    <section>
+      <h1>X4Good</h1>
+      <h2>Conecte-se, compartilhe ideias e descubra comunidades</h2>
+      <p>Entre com seu nome de usuário ou crie um novo perfil para acessar o feed, participar de grupos e acompanhar eventos.</p>
 
-      <section>
-        <h2>Criar conta</h2>
-        <form id="form-criar">
-          <input id="criar-usuario" placeholder="nome de usuário" required>
-          <input id="criar-nome" placeholder="seu nome" required>
-          <button>Criar conta</button>
-        </form>
-      </section>
-    </div>
-
-    <!-- TELA 2: área do usuário logado -->
-    <div id="tela-usuario" hidden>
-      <section>
-        <h2>Publicações</h2>
-        <form id="form-publicar">
-          <textarea id="pub-conteudo" placeholder="O que você quer compartilhar?" maxlength="500" required></textarea>
-          <input id="pub-hashtags" placeholder="hashtags separadas por vírgula (opcional)">
-          <button>Publicar</button>
-        </form>
-        <button id="btn-atualizar" type="button" class="secundario">Atualizar lista</button>
-        <ul id="publicacoes"></ul>
-      </section>
-
-      <section>
-        <h2>Buscar pessoas</h2>
-        <form id="form-buscar">
-          <input id="busca" placeholder="parte do nome de usuário" required>
-          <button>Buscar</button>
-        </form>
-        <input id="motivo" placeholder="Motivo para bloquear ou silenciar (opcional)">
-        <ul id="resultados"></ul>
-      </section>
-
-      <section>
-        <h2>Editar meu perfil</h2>
-        <form id="form-editar">
-          <input id="editar-nome" placeholder="novo nome (deixe vazio para manter)">
-          <input id="editar-usuario" placeholder="novo nome de usuário (deixe vazio para manter)">
-          <button>Salvar</button>
-        </form>
-      </section>
-    </div>
+      <div>
+        <a href="{{ url_for('pages.login') }}"><button type="button">Entrar na minha conta</button></a>
+        <a href="{{ url_for('pages.cadastro') }}"><button type="button" class="secundario">Criar novo perfil</button></a>
+      </div>
+    </section>
   </main>
-
-  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
 </html>

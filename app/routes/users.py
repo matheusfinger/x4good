@@ -1,31 +1,83 @@
 import uuid
-from flask import Blueprint, request
+from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 from app.db import db
 users_bp = Blueprint("users", __name__)
     
 @users_bp.route("/", methods=["POST"])
 def criar_usuario():
-    dados = request.get_json(silent=True) or {}
-    nomes_usuario = dados.get("nome_usuario")
-    nome = dados.get("nome")
+    # Aceita tanto JSON (API) quanto formulário HTML (cadastro.html)
+    eh_json = request.is_json
+    dados = request.get_json(silent=True) if eh_json else request.form
 
-    #verificar se o nome_usuario e nome foram fornecidos
+    nomes_usuario = (dados.get("nome_usuario") or "").strip()
+    nome = (dados.get("nome") or "").strip()
+
     if not nomes_usuario or not nome:
-        return {"erro": "Nome de usuário e nome são obrigatórios"}, 400
+        if eh_json:
+            return {"erro": "Nome de usuário e nome são obrigatórios"}, 400
+        flash("Nome de usuário e nome são obrigatórios.", "erro")
+        return redirect(url_for("pages.cadastro"))
 
-    #verificar se o nome_usuario já existe
     usuario_existente = db.query(
         "MATCH (u:User {username: $nome_usuario}) RETURN u.id AS id",
-        {"nome_usuario": nomes_usuario})
+        {"nome_usuario": nomes_usuario},
+    )
     if usuario_existente:
-        return {"erro": "Nome de usuário já existe"}, 400
-    #criar o usuário no banco de dados
-    else:
-        resultado = db.query(
-            """CREATE (u:User {id: $id, username: $nome_usuario, name: $nome, created_at: datetime()})
-            RETURN u.id AS id, u.username AS username, u.name AS name""",
-            {"id": str(uuid.uuid4()), "nome_usuario": nomes_usuario, "nome": nome})
-        return resultado[0]
+        if eh_json:
+            return {"erro": "Nome de usuário já existe"}, 400
+        flash("Nome de usuário já existe.", "erro")
+        return redirect(url_for("pages.cadastro"))
+
+    resultado = db.query(
+        """CREATE (u:User {id: $id, username: $nome_usuario, name: $nome, created_at: datetime()})
+           RETURN u.id AS id, u.username AS username, u.name AS name""",
+        {"id": str(uuid.uuid4()), "nome_usuario": nomes_usuario, "nome": nome},
+    )
+
+    # Grava o usuário logado na sessão do Flask
+    session["usuario"] = resultado[0]
+
+    if eh_json:
+        return resultado[0], 201
+
+    flash("Conta criada com sucesso!", "sucesso")
+    return redirect(url_for("pages.dashboard"))
+
+@users_bp.route("/login", methods=["POST"])
+def login():
+    eh_json = request.is_json
+    dados = request.get_json(silent=True) if eh_json else request.form
+    username = (dados.get("username") or dados.get("nome_usuario") or "").strip()
+
+    if not username:
+        if eh_json:
+            return {"erro": "Nome de usuário é obrigatório"}, 400
+        flash("Informe o nome de usuário.", "erro")
+        return redirect(url_for("pages.login"))
+
+    resultado = db.query(
+        "MATCH (u:User {username: $username}) RETURN u.id AS id, u.username AS username, u.name AS name",
+        {"username": username},
+    )
+
+    if not resultado:
+        if eh_json:
+            return {"erro": "Usuário não encontrado"}, 404
+        flash("Usuário não encontrado.", "erro")
+        return redirect(url_for("pages.login"))
+
+    session["usuario"] = resultado[0]
+
+    if eh_json:
+        return {"mensagem": "Login realizado", "usuario": resultado[0]}
+
+    return redirect(url_for("pages.dashboard"))
+
+@users_bp.route("/sair", methods=["GET", "POST"])
+def sair():
+    session.clear()
+    flash("Você saiu da sua conta.", "sucesso")
+    return redirect(url_for("pages.index"))
 
 
 @users_bp.route("/<nome_usuario>", methods=["GET"])
@@ -75,6 +127,8 @@ def atualizar_perfil(nome_usuario_atual):
         "nome_usuario_novo": nome_usuario_novo,
     })
     if resultado:
+        if "usuario" in session and session["usuario"]["username"] == nome_usuario_atual:
+            session["usuario"] = resultado[0]
         return {"mensagem": "Atualizado com sucesso"}
     else:
         return {"erro": "Usuário não encontrado"}, 400

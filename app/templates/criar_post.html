@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Nova Publicação — X4Good{% endblock %}
+
+{% block content %}
+  <section>
+    <h2>Criar Nova Publicação</h2>
+
+    <form id="form-criar-post">
+      <label for="conteudo">O que você quer compartilhar?</label>
+      <textarea id="conteudo" rows="4" maxlength="500" placeholder="Escreva sua publicação..." required autofocus></textarea>
+
+      <label for="hashtags">Hashtags (separadas por vírgula)</label>
+      <input id="hashtags" placeholder="ex.: python, grafos, x4good">
+
+      <label for="topico">Tópico / Categoria</label>
+      <input id="topico" placeholder="ex.: Tecnologia, Educação, Meio Ambiente">
+
+      <label for="marcados">Marcar usuários (usernames separados por vírgula)</label>
+      <input id="marcados" placeholder="ex.: felipe, ana">
+
+      <label for="comunidade_id">Comunidade (opcional)</label>
+      <select id="comunidade_id">
+        <option value="">Feed geral (sem comunidade)</option>
+        {% for c in comunidades %}
+          <option value="{{ c.id }}">{{ c.nome }}</option>
+        {% endfor %}
+      </select>
+
+      <label for="visibilidade">Visibilidade</label>
+      <select id="visibilidade">
+        <option value="publico">Público</option>
+        <option value="seguidores">Apenas seguidores</option>
+        <option value="privado">Privado</option>
+      </select>
+
+      <label for="idioma">Idioma</label>
+      <select id="idioma">
+        <option value="pt">Português</option>
+        <option value="en">Inglês</option>
+        <option value="es">Espanhol</option>
+      </select>
+
+      <!-- Mídia opcional -->
+      <fieldset>
+        <legend>Anexar Mídia (opcional)</legend>
+        <label for="midia_url">URL do arquivo</label>
+        <input id="midia_url" type="url" placeholder="https://...">
+
+        <label for="midia_tipo">Tipo de mídia</label>
+        <select id="midia_tipo">
+          <option value="jpeg">Imagem (JPEG/PNG)</option>
+          <option value="gif">GIF</option>
+          <option value="mp4">Vídeo (MP4)</option>
+        </select>
+      </fieldset>
+
+      <!-- Opção de Anúncio (:Post:Advertisement) -->
+      <fieldset>
+        <legend>Impulsionamento (opcional)</legend>
+        <label>
+          <input type="checkbox" id="eh_anuncio"> Publicar como anúncio patrocinado
+        </label>
+
+        <div id="campos-anuncio" hidden>
+          <label for="anuncio_titulo">Título do anúncio</label>
+          <input id="anuncio_titulo" placeholder="Título de destaque">
+
+          <label for="anuncio_url">URL de destino (link do botão)</label>
+          <input id="anuncio_url" type="url" placeholder="https://...">
+
+          <label for="anuncio_topico">Tópico alvo para recomendação</label>
+          <input id="anuncio_topico" placeholder="ex.: Tecnologia">
+
+          <label for="anuncio_expira">Expira em (opcional)</label>
+          <input id="anuncio_expira" type="datetime-local">
+        </div>
+      </fieldset>
+
+      <div>
+        <button type="submit">Publicar</button>
+        <a href="{{ url_for('pages.dashboard') }}"><button type="button" class="secundario">Cancelar</button></a>
+      </div>
+    </form>
+  </section>
+{% endblock %}
