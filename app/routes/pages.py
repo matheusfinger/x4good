@@ -126,8 +126,8 @@ def perfil(username):
 
     dados_perfil = db.query("""
         MATCH (u:User {username: $username})
-        OPTIONAL MATCH (seg:User)-[:FOLLOWS]->(u)
-        OPTIONAL MATCH (u)-[:FOLLOWS]->(sdo:User)
+        OPTIONAL MATCH (seg:User)-[:SEGUE]->(u)
+        OPTIONAL MATCH (u)-[:SEGUE]->(sdo:User)
         OPTIONAL MATCH (u)-[:AMIGO_DE]-(amg:User)
         RETURN u.id AS id,
                u.username AS username,
@@ -146,7 +146,7 @@ def perfil(username):
     if usuario_logado != username:
         res_rel = db.query("""
             MATCH (eu:User {username: $eu}), (alvo:User {username: $alvo})
-            RETURN EXISTS((eu)-[:FOLLOWS]->(alvo)) AS segue,
+            RETURN EXISTS((eu)-[:SEGUE]->(alvo)) AS segue,
                    EXISTS((eu)-[:BLOQUEOU]->(alvo)) AS bloqueou,
                    EXISTS((eu)-[:SILENCIOU]->(alvo)) AS silenciou
         """, {"eu": usuario_logado, "alvo": username})

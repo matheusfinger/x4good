@@ -19,7 +19,7 @@ def criar_usuario():
         return redirect(url_for("pages.cadastro"))
 
     usuario_existente = db.query(
-        "MATCH (u:User {username: $nome_usuario}) RETURN u.id AS id",
+        "MATCH (usuario:User {username: $nome_usuario}) RETURN usuario.id AS id",
         {"nome_usuario": nomes_usuario},
     )
     if usuario_existente:
@@ -29,8 +29,8 @@ def criar_usuario():
         return redirect(url_for("pages.cadastro"))
 
     resultado = db.query(
-        """CREATE (u:User {id: $id, username: $nome_usuario, name: $nome, created_at: datetime()})
-           RETURN u.id AS id, u.username AS username, u.name AS name""",
+        """CREATE (usuario:User {id: $id, username: $nome_usuario, name: $nome, created_at: datetime()})
+           RETURN usuario.id AS id, usuario.username AS username, usuario.name AS name""",
         {"id": str(uuid.uuid4()), "nome_usuario": nomes_usuario, "nome": nome},
     )
 
@@ -56,7 +56,7 @@ def login():
         return redirect(url_for("pages.login"))
 
     resultado = db.query(
-        "MATCH (u:User {username: $username}) RETURN u.id AS id, u.username AS username, u.name AS name",
+        "MATCH (usuario:User {username: $username}) RETURN usuario.id AS id, usuario.username AS username, usuario.name AS name",
         {"username": username},
     )
 
@@ -84,11 +84,11 @@ def sair():
 def pesquisar_usuario(nome_usuario):
     #buscar o usuário no banco de dados
     resultado = db.query("""
-        MATCH (u:User)
-        WHERE toLower(u.username) CONTAINS toLower($nome_usuario)
-        RETURN u.id AS id, u.username AS nome_usuario, u.name AS nome,
-               toString(u.created_at) AS criado_em
-        ORDER BY u.username
+        MATCH (usuario:User)
+        WHERE toLower(usuario.username) CONTAINS toLower($nome_usuario)
+        RETURN usuario.id AS id, usuario.username AS nome_usuario, usuario.name AS nome,
+               toString(usuario.created_at) AS criado_em
+        ORDER BY usuario.username
     """, {"nome_usuario": nome_usuario})
     #Mostra os usuarios encontrados
     if resultado:
@@ -110,17 +110,17 @@ def atualizar_perfil(nome_usuario_atual):
     #verificar se o novo nome_usuario já está em uso por outra pessoa
     if  nome_usuario_novo is not None and nome_usuario_novo != nome_usuario_atual:
         usuario_existente = db.query(
-            "MATCH (u:User {username: $nome_usuario_novo}) RETURN u.id AS id",
+            "MATCH (usuario:User {username: $nome_usuario_novo}) RETURN usuario.id AS id",
             {"nome_usuario_novo": nome_usuario_novo})
         if usuario_existente:
             return {"erro": "Nome de usuário já existe"}, 400
 
     #atualizar o perfil no banco de dados
     resultado = db.query("""
-        MATCH (u:User {username: $nome_usuario_atual})
-        SET u.name = coalesce($nome_novo, u.name),
-            u.username = coalesce($nome_usuario_novo, u.username)
-        RETURN u.id AS id, u.username AS nome_usuario, u.name AS nome
+        MATCH (usuario:User {username: $nome_usuario_atual})
+        SET usuario.name = coalesce($nome_novo, usuario.name),
+            usuario.username = coalesce($nome_usuario_novo, usuario.username)
+        RETURN usuario.id AS id, usuario.username AS nome_usuario, usuario.name AS nome
     """, {
         "nome_usuario_atual": nome_usuario_atual,
         "nome_novo": nome_novo,
@@ -138,12 +138,12 @@ def deixar_de_seguir_usuario(nome_usuario_alvo):
     dados = request.get_json(silent=True) or {}
     nome_usuario = dados.get("nome_usuario")
 
-    #busca o relacionamento fllows e o relacionamento friend_of e deleta ambos
+    #busca o relacionamento SEGUE e o relacionamento AMIGO_DE e deleta ambos
     resultado = db.query("""
-        MATCH (a:User {username: $nome_usuario})-[r:FOLLOWS]->(b:User {username: $nome_usuario_alvo})
-        OPTIONAL MATCH (a)-[f:AMIGO_DE]-(b)
-        DELETE r, f
-        RETURN count(r) AS removidos""",
+        MATCH (usuario:User {username: $nome_usuario})-[segue:SEGUE]->(alvo:User {username: $nome_usuario_alvo})
+        OPTIONAL MATCH (usuario)-[amizade:AMIGO_DE]-(alvo)
+        DELETE segue, amizade
+        RETURN count(segue) AS removidos""",
         {"nome_usuario": nome_usuario, "nome_usuario_alvo": nome_usuario_alvo})
     if resultado[0]["removidos"] > 0:
         return {"mensagem": "Você deixou de seguir o usuário"}
@@ -164,20 +164,20 @@ def seguir_usuario(nome_usuario_alvo):
     #criar o relacionamento no banco de dados
     parametros = {"nome_usuario": nome_usuario, "nome_usuario_alvo": nome_usuario_alvo, "origem": origem}
     resultado = db.query("""
-        MATCH (a:User {username: $nome_usuario}), (b:User {username: $nome_usuario_alvo})
-        MERGE (a)-[r:FOLLOWS]->(b)
-        ON CREATE SET r.data_hora = datetime(), r.origem = $origem
-        RETURN b.username AS nome_usuario_alvo
+        MATCH (usuario:User {username: $nome_usuario}), (alvo:User {username: $nome_usuario_alvo})
+        MERGE (usuario)-[segue:SEGUE]->(alvo)
+        ON CREATE SET segue.data_hora = datetime(), segue.origem = $origem
+        RETURN alvo.username AS nome_usuario_alvo
     """, parametros)
     if not resultado:
         return {"erro": "Usuário não encontrado"}, 400
 
     #se os dois se seguem, cria a amizade (AMIGO_DE)
     amizade = db.query("""
-        MATCH (b:User {username: $nome_usuario_alvo})-[:FOLLOWS]->(a:User {username: $nome_usuario})
-        MERGE (a)-[f:AMIGO_DE]-(b)
-        ON CREATE SET f.data_hora = datetime(), f.origem = "seguimento_mutuo"
-        RETURN f
+        MATCH (alvo:User {username: $nome_usuario_alvo})-[:SEGUE]->(usuario:User {username: $nome_usuario})
+        MERGE (usuario)-[amizade:AMIGO_DE]-(alvo)
+        ON CREATE SET amizade.data_hora = datetime(), amizade.origem = "seguimento_mutuo"
+        RETURN amizade
     """, parametros)
     if amizade:
         return {"mensagem": "Você começou a seguir o usuário e vocês agora são amigos"}
@@ -196,10 +196,10 @@ def bloquear_usuario(nome_usuario_alvo):
 
     #criar o relacionamento no banco de dados
     resultado = db.query("""
-        MATCH (a:User {username: $nome_usuario}), (b:User {username: $nome_usuario_alvo})
-        MERGE (a)-[r:BLOQUEOU]->(b)
-        ON CREATE SET r.data_hora = datetime(), r.motivo = $motivo
-        RETURN b.username AS nome_usuario_alvo
+        MATCH (usuario:User {username: $nome_usuario}), (alvo:User {username: $nome_usuario_alvo})
+        MERGE (usuario)-[bloqueio:BLOQUEOU]->(alvo)
+        ON CREATE SET bloqueio.data_hora = datetime(), bloqueio.motivo = $motivo
+        RETURN alvo.username AS nome_usuario_alvo
     """, {"nome_usuario": nome_usuario, "nome_usuario_alvo": nome_usuario_alvo, "motivo": motivo})
     if resultado:
         return {"mensagem": "Você bloqueou o usuário"}
@@ -219,10 +219,10 @@ def mutar_usuario(nome_usuario_alvo):
 
     #criar o relacionamento no banco de dados
     resultado = db.query("""
-        MATCH (a:User {username: $nome_usuario}), (b:User {username: $nome_usuario_alvo})
-        MERGE (a)-[r:SILENCIOU]->(b)
-        ON CREATE SET r.data_hora = datetime(), r.motivo = $motivo
-        RETURN b.username AS nome_usuario_alvo
+        MATCH (usuario:User {username: $nome_usuario}), (alvo:User {username: $nome_usuario_alvo})
+        MERGE (usuario)-[silenciamento:SILENCIOU]->(alvo)
+        ON CREATE SET silenciamento.data_hora = datetime(), silenciamento.motivo = $motivo
+        RETURN alvo.username AS nome_usuario_alvo
     """, {"nome_usuario": nome_usuario, "nome_usuario_alvo": nome_usuario_alvo, "motivo": motivo})
     if resultado:
         return {"mensagem": "Você mutou o usuário"}

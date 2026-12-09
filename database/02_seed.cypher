@@ -12,10 +12,10 @@ ON CREATE SET c1.name = "Ciência de Dados UFC"
 
 MERGE (h1:Hashtag {tag: "neo4j"})
 
-MERGE (u1)-[f1:FOLLOWS]->(u2)
+MERGE (u1)-[f1:SEGUE]->(u2)
 ON CREATE SET f1.since = datetime()
 
-MERGE (u2)-[f2:FOLLOWS]->(u3)
+MERGE (u2)-[f2:SEGUE]->(u3)
 ON CREATE SET f2.since = datetime()
 
 MERGE (u1)-[m1:MEMBER_OF]->(c1)
