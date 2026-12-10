@@ -2,6 +2,7 @@ import uuid
 from datetime import datetime
 from flask import Blueprint, jsonify, request
 from app.db import db
+from app.routes.locais import vincular_localizacao
 
 posts_bp = Blueprint("posts", __name__)
 
@@ -182,6 +183,9 @@ def criar_post():
                 })
                 CREATE (p)-[:TEM_MIDIA {ordem: item.ordem}]->(m)
             """, {"post_id": post_id, "midias": midias_preparadas})
+
+    # 8. Associa Localização
+    vincular_localizacao("Post", post_id, "EM_LOCAL", dados.get("localizacao"))
 
     return resultado[0], 201
 

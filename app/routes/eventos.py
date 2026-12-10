@@ -2,6 +2,7 @@ import uuid
 from datetime import datetime
 from flask import Blueprint, jsonify, request
 from app.db import db
+from app.routes.locais import vincular_localizacao
 
 eventos_bp = Blueprint("eventos", __name__)
 
@@ -67,6 +68,9 @@ def criar_evento():
             MATCH (e:Event {id: $evento_id}), (c:Community {id: $comunidade_id})
             MERGE (e)-[:DA_COMUNIDADE {data_hora: datetime()}]->(c)
         """, {"evento_id": evento_id, "comunidade_id": comunidade_id})
+
+    # Vínculo opcional com localização
+    vincular_localizacao("Event", evento_id, "OCORRE_EM", dados.get("localizacao"))
 
     return resultado[0], 201
 

@@ -15,6 +15,21 @@
 
       <label for="com-icone">URL do ícone (opcional)</label>
       <input id="com-icone" type="url" placeholder="https://...">
+      
+
+      <fieldset class="campo-localizacao" data-prefixo="com">
+        <legend>Localização (opcional)</legend>
+        <label for="com-local-nome">Nome do local</label>
+        <input id="com-local-nome" placeholder="ex.: Campus do Pici - UFC" autocomplete="off">
+        <div id="com-local-sugestoes"></div>
+
+        <label for="com-local-cidade">Cidade / Estado</label>
+        <input id="com-local-cidade" placeholder="Preenchido ao selecionar ou digite manualmente">
+
+        <input type="hidden" id="com-local-lat">
+        <input type="hidden" id="com-local-lon">
+
+      </fieldset>
 
       <label>
         <input type="checkbox" id="com-privada"> Comunidade privada

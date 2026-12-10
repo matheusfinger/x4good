@@ -27,6 +27,19 @@
         {% endfor %}
       </select>
 
+      <fieldset class="campo-localizacao" data-prefixo="post">
+        <legend>Localização (opcional)</legend>
+        <label for="post-local-nome">Nome do local</label>
+        <input id="post-local-nome" placeholder="ex.: Campus do Pici - UFC" autocomplete="off">
+        <div id="post-local-sugestoes"></div>
+
+        <label for="post-local-cidade">Cidade / Estado</label>
+        <input id="post-local-cidade" placeholder="Preenchido ao selecionar ou digite manualmente">
+
+        <input type="hidden" id="post-local-lat">
+        <input type="hidden" id="post-local-lon">
+      </fieldset>
+
       <label for="visibilidade">Visibilidade</label>
       <select id="visibilidade">
         <option value="publico">Público</option>

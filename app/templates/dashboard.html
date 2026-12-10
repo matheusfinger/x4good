@@ -76,6 +76,18 @@
                       <span>• Tópico: <strong>{{ post.topico }}</strong></span>
                     {% endif %}
                     <small>({{ post.data_criacao | data_br(True) }})</small>
+                    {% if post.local_nome %}
+                      <span>
+                        • 📍
+                        {% if post.local_lat is not none and post.local_lon is not none %}
+                          <a href="https://www.google.com/maps/search/?api=1&query={{ post.local_lat }},{{ post.local_lon }}" target="_blank">
+                            {{ post.local_nome }}{% if post.local_cidade %} ({{ post.local_cidade }}){% endif %}
+                          </a>
+                        {% else %}
+                          {{ post.local_nome }}{% if post.local_cidade %} ({{ post.local_cidade }}){% endif %}
+                        {% endif %}
+                      </span>
+                    {% endif %}
                   </header>
 
                   {% if post.titulo_anuncio %}

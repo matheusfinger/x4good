@@ -13,6 +13,20 @@
       <label for="evt-data">Data e horário</label>
       <input id="evt-data" type="datetime-local" required>
 
+      <fieldset class="campo-localizacao" data-prefixo="evt">
+        <legend>Localização (opcional)</legend>
+        <label for="evt-local-nome">Buscar local</label>
+        <input id="evt-local-nome" placeholder="Digite um lugar (ex.: Parque do Cocó, UFC...)" autocomplete="off">
+        <div id="evt-local-sugestoes"></div>
+
+        <label for="evt-local-cidade">Cidade / Estado</label>
+        <input id="evt-local-cidade" placeholder="Preenchido ao selecionar ou digite manualmente">
+
+        <input type="hidden" id="evt-local-lat">
+        <input type="hidden" id="evt-local-lon">
+
+      </fieldset>
+
       <label for="evt-transmissao">Link da transmissão / sala (opcional)</label>
       <input id="evt-transmissao" type="url" placeholder="https://meet.google.com/...">
 

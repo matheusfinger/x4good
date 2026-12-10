@@ -29,3 +29,9 @@ FOR (c:Community) REQUIRE c.id IS UNIQUE;
 
 CREATE CONSTRAINT event_id_unique IF NOT EXISTS
 FOR (e:Event) REQUIRE e.id IS UNIQUE;
+
+CREATE CONSTRAINT location_id_unique IF NOT EXISTS
+FOR (l:Location) REQUIRE l.id IS UNIQUE;
+
+CREATE CONSTRAINT location_chave_unique IF NOT EXISTS
+FOR (l:Location) REQUIRE l.chave_unica IS UNIQUE;

@@ -1,6 +1,7 @@
 import uuid
 from flask import Blueprint, jsonify, request
 from app.db import db
+from app.routes.locais import vincular_localizacao
 
 comunidades_bp = Blueprint("comunidades", __name__)
 
@@ -49,6 +50,8 @@ def criar_comunidade():
 
     if not resultado:
         return {"erro": "Usuário não encontrado"}, 400
+
+    vincular_localizacao("Community", comunidade_id, "TEM_SEDE_EM", dados.get("localizacao"))
 
     return resultado[0], 201
 

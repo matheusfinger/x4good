@@ -66,6 +66,7 @@ def dashboard():
             OR
             (c IS NULL AND (u.username = $eu OR (eu)-[:AMIGO_DE]-(u)))
           )
+        OPTIONAL MATCH (p)-[:EM_LOCAL]->(loc:Location)
         OPTIONAL MATCH (p)-[:TEM_TOPICO]->(t:Topic)
         OPTIONAL MATCH (p)-[:TEM_HASHTAG]->(h:Hashtag)
         OPTIONAL MATCH (p)-[rm:TEM_MIDIA]->(m:Media)
@@ -73,7 +74,7 @@ def dashboard():
         OPTIONAL MATCH (cm:Comment)-[:EM_POST]->(p)
         OPTIONAL MATCH (:User)-[cu:CURTIU]->(p)
         OPTIONAL MATCH (:User)-[comp:COMPARTILHOU]->(p)
-        WITH u, p, c, t,
+        WITH u, p, c, t, loc,
              collect(DISTINCT h.nome) AS hashtags,
              collect(DISTINCT marc.username) AS marcados,
              collect(DISTINCT {id: m.id, url: m.url, tipo: m.tipo, ordem: rm.ordem}) AS midias,
@@ -94,7 +95,11 @@ def dashboard():
                total_compartilhamentos,
                "Advertisement" IN labels(p) AS eh_anuncio,
                p.titulo AS titulo_anuncio,
-               p.url_destino AS url_destino
+               p.url_destino AS url_destino,
+               loc.nome AS local_nome,
+               loc.cidade AS local_cidade,
+               loc.latitude AS local_lat,
+               loc.longitude AS local_lon
         ORDER BY data_criacao DESC
         LIMIT 20
     """, {"eu": usuario_logado})
@@ -351,6 +356,7 @@ def detalhe_comunidade(comunidade_id):
         OPTIONAL MATCH (m:User)-[:MEMBRO_DE]->(c)
         OPTIONAL MATCH (adm:User)-[:MEMBRO_DE {papel: "admin"}]->(c)
         OPTIONAL MATCH (eu:User {username: $eu})
+        OPTIONAL MATCH (c)-[:TEM_SEDE_EM]->(loc:Location)
         RETURN c.id AS id,
                c.nome AS nome,
                c.descricao AS descricao,
@@ -359,7 +365,11 @@ def detalhe_comunidade(comunidade_id):
                toString(c.data_criacao) AS data_criacao,
                count(DISTINCT m) AS total_membros,
                collect(DISTINCT {username: adm.username, name: adm.name}) AS admins,
-               EXISTS((eu)-[:MEMBRO_DE]->(c)) AS sou_membro
+               EXISTS((eu)-[:MEMBRO_DE]->(c)) AS sou_membro,
+               loc.nome AS local_nome,
+               loc.cidade AS local_cidade,
+               loc.latitude AS local_lat,
+               loc.longitude AS local_lon
     """, {"comunidade_id": comunidade_id, "eu": usuario_logado})
 
     if not dados:
@@ -427,6 +437,7 @@ def detalhe_evento(evento_id):
         OPTIONAL MATCH (eu:User {username: $eu})-[meu_r:PARTICIPA_DE]->(e)
         OPTIONAL MATCH (conf:User)-[:PARTICIPA_DE {status: "confirmado"}]->(e)
         OPTIONAL MATCH (inter:User)-[:PARTICIPA_DE {status: "interessado"}]->(e)
+        OPTIONAL MATCH (e)-[:OCORRE_EM]->(loc:Location)
         RETURN e.id AS id,
                e.nome AS nome,
                toString(e.data_evento) AS data_evento,
@@ -439,7 +450,11 @@ def detalhe_evento(evento_id):
                c.nome AS comunidade,
                meu_r.status AS meu_status,
                count(DISTINCT conf) AS total_confirmados,
-               count(DISTINCT inter) AS total_interessados
+               count(DISTINCT inter) AS total_interessados,
+               loc.nome AS local_nome,
+               loc.cidade AS local_cidade,
+               loc.latitude AS local_lat,
+               loc.longitude AS local_lon
     """, {"evento_id": evento_id, "eu": usuario_logado})
 
     if not dados:

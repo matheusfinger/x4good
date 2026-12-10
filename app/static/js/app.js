@@ -163,6 +163,7 @@ if (formCriarPost) {
       idioma: $("idioma").value,
       topico: $("topico").value.trim() || null,
       comunidade_id: $("comunidade_id").value || null,
+      localizacao: lerLocalizacaoFormulario("post"),
       hashtags,
       marcados,
       midias,
@@ -255,6 +256,7 @@ if (formCriarComunidade) {
       nome: $("com-nome").value.trim(),
       descricao: $("com-descricao").value.trim(),
       icone_url: $("com-icone").value.trim(),
+      localizacao: lerLocalizacaoFormulario("com"),
       privada: $("com-privada").checked,
     };
 
@@ -350,6 +352,7 @@ if (formCriarEvento) {
       imagem_url: $("evt-imagem").value.trim(),
       link_transmissao: $("evt-transmissao").value.trim(),
       link_calendario: $("evt-calendario").value.trim(),
+      localizacao: lerLocalizacaoFormulario("evt"),
       comunidade_id: $("evt-comunidade").value || null,
     };
 
@@ -391,3 +394,242 @@ function alternarSecao(id) {
     el.hidden = !el.hidden;
   }
 }
+
+// ---------- Localização (Sugestões por GPS + Neo4j) ----------
+
+function lerLocalizacaoFormulario(prefixo) {
+  const nome = $(`${prefixo}-local-nome`)?.value.trim();
+  if (!nome) return null;
+
+  const cidadeCompleta = $(`${prefixo}-local-cidade`)?.value.trim() || "";
+  const [cidade, estado = ""] = cidadeCompleta.split("-").map((s) => s.trim());
+  const lat = $(`${prefixo}-local-lat`)?.value;
+  const lon = $(`${prefixo}-local-lon`)?.value;
+
+  return {
+    nome,
+    cidade,
+    estado,
+    latitude: lat !== "" ? Number(lat) : null,
+    longitude: lon !== "" ? Number(lon) : null,
+  };
+}
+
+function selecionarSugestaoLocal(prefixo, nome, cidade, lat, lon) {
+  $(`${prefixo}-local-nome`).value = nome;
+  $(`${prefixo}-local-cidade`).value = cidade;
+  $(`${prefixo}-local-lat`).value = lat ?? "";
+  $(`${prefixo}-local-lon`).value = lon ?? "";
+  $(`${prefixo}-local-sugestoes`).innerHTML = "";
+}
+
+async function sugerirLocalAtual(prefixo) {
+  const box = $(`${prefixo}-local-sugestoes`);
+  if (!navigator.geolocation) {
+    mostrarMensagem("Seu navegador não suporta geolocalização.", false);
+    return;
+  }
+
+  box.innerHTML = "<small>Buscando locais próximos...</small>";
+
+  navigator.geolocation.getCurrentPosition(
+    async (pos) => {
+      const lat = pos.coords.latitude;
+      const lon = pos.coords.longitude;
+      const sugestoes = [];
+
+      // 1. Locais já cadastrados no Neo4j próximos ao usuário
+      const { ok, dados } = await chamar("GET", `/locais/sugerir?lat=${lat}&lon=${lon}`);
+      if (ok && Array.isArray(dados)) {
+        dados.forEach((loc) => {
+          const cidadeFmt = loc.estado ? `${loc.cidade} - ${loc.estado}` : loc.cidade || "";
+          sugestoes.push({
+            origem: `X4Good (${loc.distancia_m}m)`,
+            nome: loc.nome,
+            cidade: cidadeFmt,
+            lat: loc.latitude,
+            lon: loc.longitude,
+          });
+        });
+      }
+
+      // 2. Endereço/ponto atual via OpenStreetMap (gratuito, sem API key)
+      try {
+        const resp = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`
+        );
+        if (resp.ok) {
+          const geo = await resp.json();
+          const addr = geo.address || {};
+          const nomeLugar =
+            geo.name || addr.suburb || addr.neighbourhood || addr.road || "Localização atual";
+          const cidade = addr.city || addr.town || addr.village || "";
+          const uf = addr.state || "";
+          const cidadeFmt = cidade && uf ? `${cidade} - ${uf}` : cidade;
+
+          sugestoes.push({
+            origem: "GPS atual",
+            nome: nomeLugar,
+            cidade: cidadeFmt,
+            lat,
+            lon,
+          });
+        }
+      } catch {
+        // Segue apenas com as sugestões do Neo4j se offline
+      }
+
+      if (!sugestoes.length) {
+        box.innerHTML = "<small>Nenhuma sugestão encontrada. Digite o nome do local acima.</small>";
+        return;
+      }
+
+      box.innerHTML = sugestoes
+        .map(
+          (s) => `
+            <button type="button" class="secundario"
+              onclick="selecionarSugestaoLocal('${prefixo}', '${s.nome.replace(/'/g, "\\'")}', '${s.cidade.replace(/'/g, "\\'")}', ${s.lat}, ${s.lon})">
+              📍 ${s.nome} ${s.cidade ? `(${s.cidade})` : ""} — <small>${s.origem}</small>
+            </button>`
+        )
+        .join(" ");
+    },
+    () => {
+      box.innerHTML = "";
+      mostrarMensagem("Permissão de localização negada ou indisponível.", false);
+    }
+  );
+}
+
+// ---------- Localização (Autocomplete ao digitar: Neo4j + OpenStreetMap) ----------
+
+let gpsUsuario = null;
+if (navigator.geolocation) {
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      gpsUsuario = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+    },
+    () => {} // Se o usuário recusar o GPS, a busca por texto continua funcionando normalmente
+  );
+}
+
+function lerLocalizacaoFormulario(prefixo) {
+  const nome = $(`${prefixo}-local-nome`)?.value.trim();
+  if (!nome) return null;
+
+  const cidadeCompleta = $(`${prefixo}-local-cidade`)?.value.trim() || "";
+  const [cidade, estado = ""] = cidadeCompleta.split("-").map((s) => s.trim());
+  const lat = $(`${prefixo}-local-lat`)?.value;
+  const lon = $(`${prefixo}-local-lon`)?.value;
+
+  return {
+    nome,
+    cidade,
+    estado,
+    latitude: lat !== "" ? Number(lat) : null,
+    longitude: lon !== "" ? Number(lon) : null,
+  };
+}
+
+function selecionarSugestaoLocal(prefixo, nome, cidade, lat, lon) {
+  $(`${prefixo}-local-nome`).value = nome;
+  $(`${prefixo}-local-cidade`).value = cidade;
+  $(`${prefixo}-local-lat`).value = lat ?? "";
+  $(`${prefixo}-local-lon`).value = lon ?? "";
+  $(`${prefixo}-local-sugestoes`).innerHTML =
+    lat != null && lon != null
+      ? `<small>✓ Coordenadas vinculadas (${Number(lat).toFixed(4)}, ${Number(lon).toFixed(4)})</small>`
+      : "";
+}
+
+async function buscarSugestoesLocal(prefixo, termo) {
+  const box = $(`${prefixo}-local-sugestoes`);
+  if (!box) return;
+
+  if (termo.length < 3) {
+    box.innerHTML = "";
+    return;
+  }
+
+  box.innerHTML = "<small>Buscando...</small>";
+  const sugestoes = [];
+
+  // 1. Locais já cadastrados no X4Good (Neo4j)
+  const { ok, dados } = await chamar("GET", `/locais/sugerir?q=${encodeURIComponent(termo)}`);
+  if (ok && Array.isArray(dados)) {
+    dados.forEach((loc) => {
+      const cidadeFmt = loc.estado ? `${loc.cidade} - ${loc.estado}` : loc.cidade || "";
+      sugestoes.push({
+        origem: "X4Good",
+        nome: loc.nome,
+        cidade: cidadeFmt,
+        lat: loc.latitude,
+        lon: loc.longitude,
+      });
+    });
+  }
+
+  // 2. Busca no OpenStreetMap (priorizando o Brasil e a região do usuário, se houver GPS)
+  try {
+    let url = `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&countrycodes=br&limit=5&q=${encodeURIComponent(termo)}`;
+    if (gpsUsuario) {
+      const d = 0.5; // ~50 km ao redor do usuário como preferência
+      url += `&viewbox=${gpsUsuario.lon - d},${gpsUsuario.lat + d},${gpsUsuario.lon + d},${gpsUsuario.lat - d}`;
+    }
+
+    const resp = await fetch(url);
+    if (resp.ok) {
+      const lugares = await resp.json();
+      lugares.forEach((item) => {
+        const addr = item.address || {};
+        const nomeLugar = item.name || item.display_name.split(",")[0].trim();
+        const cidade = addr.city || addr.town || addr.village || addr.municipality || "";
+        const uf = addr.state || "";
+        const cidadeFmt = cidade && uf ? `${cidade} - ${uf}` : cidade;
+
+        sugestoes.push({
+          origem: "Mapa",
+          nome: nomeLugar,
+          cidade: cidadeFmt,
+          lat: Number(item.lat),
+          lon: Number(item.lon),
+        });
+      });
+    }
+  } catch {
+    // Mantém apenas as sugestões do Neo4j se estiver sem internet externa
+  }
+
+  if (!sugestoes.length) {
+    box.innerHTML = "<small>Nenhuma sugestão encontrada.</small>";
+    return;
+  }
+
+  box.innerHTML = sugestoes
+    .map(
+      (s) => `
+        <div>
+          <button type="button" class="secundario"
+            onclick="selecionarSugestaoLocal('${prefixo}', '${s.nome.replace(/'/g, "\\'")}', '${s.cidade.replace(/'/g, "\\'")}', ${s.lat}, ${s.lon})">
+            📍 <strong>${s.nome}</strong> ${s.cidade ? `(${s.cidade})` : ""} — <small>${s.origem}</small>
+          </button>
+        </div>`
+    )
+    .join("");
+}
+
+["post", "com", "evt"].forEach((prefixo) => {
+  const inputNome = $(`${prefixo}-local-nome`);
+  if (!inputNome) return;
+
+  let timer = null;
+  inputNome.addEventListener("input", () => {
+    // Limpa coordenadas antigas caso o usuário edite o texto manualmente depois de selecionar
+    $(`${prefixo}-local-lat`).value = "";
+    $(`${prefixo}-local-lon`).value = "";
+
+    clearTimeout(timer);
+    const termo = inputNome.value.trim();
+    timer = setTimeout(() => buscarSugestoesLocal(prefixo, termo), 400);
+  });
+});

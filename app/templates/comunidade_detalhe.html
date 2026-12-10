@@ -31,6 +31,18 @@
               <span>Não informado</span>
             {% endif %}
           </li>
+          {% if comunidade.local_nome %}
+            <li>
+              <strong>Sede:</strong>
+              {% if comunidade.local_lat is not none and comunidade.local_lon is not none %}
+                <a href="https://www.google.com/maps/search/?api=1&query={{ comunidade.local_lat }},{{ comunidade.local_lon }}" target="_blank">
+                  {{ comunidade.local_nome }}{% if comunidade.local_cidade %} ({{ comunidade.local_cidade }}){% endif %}
+                </a>
+              {% else %}
+                {{ comunidade.local_nome }}{% if comunidade.local_cidade %} ({{ comunidade.local_cidade }}){% endif %}
+              {% endif %}
+            </li>
+          {% endif %}
         </ul>
 
         <div>

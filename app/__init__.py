@@ -16,6 +16,7 @@ def create_app():
     from app.routes.comunidades import comunidades_bp
     from app.routes.pages import pages_bp
     from app.routes.eventos import eventos_bp
+    from app.routes.locais import locais_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(pages_bp)
@@ -25,5 +26,6 @@ def create_app():
     app.register_blueprint(interacoes_bp, url_prefix="/posts")
     app.register_blueprint(comunidades_bp, url_prefix="/comunidades")
     app.register_blueprint(eventos_bp, url_prefix="/eventos")
+    app.register_blueprint(locais_bp, url_prefix="/locais")
 
     return app

@@ -11,6 +11,18 @@
 
         <ul>
           <li><strong>Data e horário:</strong> {{ evento.data_evento | data_br(True) }}</li>
+          {% if evento.local_nome %}
+            <li>
+              <strong>Local:</strong>
+              {% if evento.local_lat is not none and evento.local_lon is not none %}
+                <a href="https://www.google.com/maps/search/?api=1&query={{ evento.local_lat }},{{ evento.local_lon }}" target="_blank">
+                  {{ evento.local_nome }}{% if evento.local_cidade %} ({{ evento.local_cidade }}){% endif %}
+                </a>
+              {% else %}
+                {{ evento.local_nome }}{% if evento.local_cidade %} ({{ evento.local_cidade }}){% endif %}
+              {% endif %}
+            </li>
+          {% endif %}
           <li>
             <strong>Organizado por:</strong>
             <a href="{{ url_for('pages.perfil', username=evento.criador) }}">@{{ evento.criador }}</a>
