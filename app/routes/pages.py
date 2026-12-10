@@ -46,6 +46,14 @@ def cadastro():
         return redirect(url_for("pages.dashboard"))
     return render_template("cadastro.html")
 
+@pages_bp.route("/verificar-dispositivo", methods=["GET"])
+def verificar_dispositivo():
+    if "usuario" in session:
+        return redirect(url_for("pages.dashboard"))
+    if "verificacao_pendente" not in session:
+        return redirect(url_for("pages.login"))
+    return render_template("verificar_dispositivo.html", pendente=session["verificacao_pendente"])
+
 
 @pages_bp.route("/dashboard", methods=["GET"])
 @login_obrigatorio
@@ -199,6 +207,20 @@ def perfil(username):
         ORDER BY data_criacao DESC
     """, {"username": username})
 
+    dispositivos = []
+    dispositivo_atual_id = request.cookies.get("device_id") or ""
+    if usuario_logado == username:
+        dispositivos = db.query("""
+            MATCH (u:User {username: $username})-[r:USA_DISPOSITIVO]->(d:Device)
+            RETURN d.id AS id,
+                   d.nome AS nome,
+                   d.tipo AS tipo,
+                   toString(r.primeiro_acesso) AS primeiro_acesso,
+                   toString(r.ultimo_acesso) AS ultimo_acesso,
+                   r.total_acessos AS total_acessos
+            ORDER BY ultimo_acesso DESC
+        """, {"username": username})
+
     return render_template(
         "perfil.html",
         usuario=session["usuario"],
@@ -206,6 +228,8 @@ def perfil(username):
         eh_proprio_perfil=(usuario_logado == username),
         relacao=relacao,
         posts=posts,
+        dispositivos=dispositivos,
+        dispositivo_atual_id=dispositivo_atual_id,
     )
 
 @pages_bp.route("/comunidades/painel", methods=["GET"])

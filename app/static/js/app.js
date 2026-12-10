@@ -633,3 +633,15 @@ async function buscarSugestoesLocal(prefixo, termo) {
     timer = setTimeout(() => buscarSugestoesLocal(prefixo, termo), 400);
   });
 });
+
+async function removerDispositivo(deviceId) {
+  const { ok, dados } = await chamar(
+    "DELETE",
+    `/users/${encodeURIComponent(USUARIO_ATUAL)}/dispositivos/${encodeURIComponent(deviceId)}`
+  );
+  if (ok) {
+    window.location.reload();
+  } else {
+    mostrarMensagem(dados.erro || "Erro ao desconectar dispositivo.", false);
+  }
+}

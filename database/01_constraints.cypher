@@ -5,6 +5,9 @@ FOR (u:User) REQUIRE u.id IS UNIQUE;
 CREATE CONSTRAINT user_username_unique IF NOT EXISTS
 FOR (u:User) REQUIRE u.username IS UNIQUE;
 
+CREATE CONSTRAINT device_id_unique IF NOT EXISTS
+FOR (d:Device) REQUIRE d.id IS UNIQUE;
+
 // --- Conteúdo e Interações (3.2) ---
 CREATE CONSTRAINT post_id_unique IF NOT EXISTS
 FOR (p:Post) REQUIRE p.id IS UNIQUE;

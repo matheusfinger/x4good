@@ -53,12 +53,32 @@
     </section>
 
     <section>
-      <h2>Buscar pessoas</h2>
-      <form id="form-buscar-usuarios">
-        <input id="busca-usuario" placeholder="Digite parte do nome de usuário..." required>
-        <button type="submit">Buscar</button>
-      </form>
-      <ul id="lista-usuarios-encontrados"></ul>
+      <h2>Meus Dispositivos</h2>
+      {% if dispositivos %}
+        <ul>
+          {% for d in dispositivos %}
+            <li>
+              <strong>{{ d.nome }}</strong>
+              <span>({{ "Celular/Tablet" if d.tipo == "mobile" else "Computador" }})</span>
+              {% if d.id == dispositivo_atual_id %}
+                <span><strong>[Este dispositivo]</strong></span>
+              {% endif %}
+              <br>
+              <small>
+                Primeiro acesso: {{ d.primeiro_acesso | data_br(True) }} |
+                Último acesso: {{ d.ultimo_acesso | data_br(True) }} |
+                Acessos: {{ d.total_acessos }}
+              </small>
+              <br>
+              <button type="button" class="secundario" onclick="removerDispositivo('{{ d.id }}')">
+                Desconectar dispositivo
+              </button>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p>Nenhum dispositivo registrado ainda.</p>
+      {% endif %}
     </section>
   {% endif %}
 
