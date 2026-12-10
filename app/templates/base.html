@@ -10,6 +10,22 @@
   <header>
     <h1><a href="{{ url_for('pages.dashboard') }}">X4Good</a></h1>
 
+    <form action="{{ url_for('pages.buscar') }}" method="get">
+      <select name="tipo" aria-label="Filtrar busca por">
+        <option value="usuarios" {{ "selected" if request.args.get("tipo", "usuarios") == "usuarios" else "" }}>Usuários</option>
+        <option value="comunidades" {{ "selected" if request.args.get("tipo") == "comunidades" else "" }}>Comunidades</option>
+        <option value="eventos" {{ "selected" if request.args.get("tipo") == "eventos" else "" }}>Eventos</option>
+      </select>
+      <input
+        type="search"
+        name="q"
+        value="{{ request.args.get('q', '') }}"
+        placeholder="Pesquisar..."
+        required
+      >
+      <button type="submit">Buscar</button>
+    </form>
+
     <nav>
       <a href="{{ url_for('pages.dashboard') }}">Dashboard</a>
       <a href="{{ url_for('pages.novo_post') }}">+ Novo Post</a>
@@ -32,7 +48,7 @@
     {% block content %}{% endblock %}
   </main>
 
-    <script src="{{ url_for('static', filename='js/app.js', v=3) }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js', v=3) }}"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

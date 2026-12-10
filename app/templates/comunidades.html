@@ -44,7 +44,7 @@
                 {% if c.icone_url %}
                   <img src="{{ c.icone_url }}" alt="Ícone de {{ c.nome }}" width="32" height="32">
                 {% endif %}
-                <strong>{{ c.nome }}</strong>
+                <strong><a href="{{ url_for('pages.detalhe_comunidade', comunidade_id=c.id) }}">{{ c.nome }}</a></strong>
                 <span>{{ "[Privada]" if c.privada else "[Pública]" }}</span>
                 <small>• {{ c.total_membros }} membros • {{ c.total_posts }} publicações</small>
               </header>

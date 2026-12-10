@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}{{ evento.nome }} — X4Good{% endblock %}
+
+{% block content %}
+  <div class="dashboard-layout">
+    <!-- Painel Esquerdo: Informações Gerais do Evento -->
+    <aside class="dashboard-sidebar">
+      <section>
+        <h2>{{ evento.nome }}</h2>
+
+        <ul>
+          <li><strong>Data e horário:</strong> {{ evento.data_evento | data_br(True) }}</li>
+          <li>
+            <strong>Organizado por:</strong>
+            <a href="{{ url_for('pages.perfil', username=evento.criador) }}">@{{ evento.criador }}</a>
+          </li>
+          {% if evento.comunidade %}
+            <li>
+              <strong>Comunidade:</strong>
+              <a href="{{ url_for('pages.detalhe_comunidade', comunidade_id=evento.comunidade_id) }}">{{ evento.comunidade }}</a>
+            </li>
+          {% endif %}
+          <li><strong>Criado em:</strong> {{ evento.data_criacao | data_br }}</li>
+        </ul>
+
+        {% if evento.link_transmissao or evento.link_calendario %}
+          <p>
+            {% if evento.link_transmissao %}
+              <a href="{{ evento.link_transmissao }}" target="_blank">Acessar transmissão / sala</a>
+            {% endif %}
+            {% if evento.link_transmissao and evento.link_calendario %}
+              <br>
+            {% endif %}
+            {% if evento.link_calendario %}
+              <a href="{{ evento.link_calendario }}" target="_blank">Adicionar ao Google Calendar</a>
+            {% endif %}
+          </p>
+        {% endif %}
+
+        <div>
+          {% if evento.meu_status == "confirmado" %}
+            <p><strong>Sua presença está confirmada</strong></p>
+            <button type="button" class="secundario" onclick="cancelarParticipacaoEvento('{{ evento.id }}')">Cancelar presença</button>
+          {% elif evento.meu_status == "interessado" %}
+            <p><em>Você marcou interesse neste evento</em></p>
+            <button type="button" onclick="participarEventoEAtualizar('{{ evento.id }}', 'confirmado')">Confirmar presença</button>
+            <button type="button" class="secundario" onclick="cancelarParticipacaoEvento('{{ evento.id }}')">Remover interesse</button>
+          {% else %}
+            <button type="button" onclick="participarEventoEAtualizar('{{ evento.id }}', 'confirmado')">Confirmar presença</button>
+            <button type="button" class="secundario" onclick="participarEventoEAtualizar('{{ evento.id }}', 'interessado')">Tenho interesse</button>
+          {% endif %}
+        </div>
+
+        <p><a href="{{ url_for('pages.eventos') }}">← Voltar para agenda de eventos</a></p>
+      </section>
+    </aside>
+
+    <!-- Painel Direito: Banner, Participação Geral e Amigos no Evento -->
+    <div class="dashboard-feed">
+      {% if evento.imagem_url %}
+        <section>
+          <img
+            src="{{ evento.imagem_url }}"
+            alt="Divulgação de {{ evento.nome }}"
+            style="width: 100%; max-height: 360px; object-fit: cover; border-radius: 8px;"
+          >
+        </section>
+      {% endif %}
+
+      <section>
+        <h2>Participação</h2>
+        <p>
+          <strong>{{ evento.total_confirmados }}</strong> pessoa(s) confirmaram presença |
+          <strong>{{ evento.total_interessados }}</strong> pessoa(s) interessada(s)
+        </p>
+
+        <div>
+          <button type="button" onclick="alternarSecao('lista-amigos-confirmados')">
+            Amigos confirmados ({{ amigos_confirmados|length }})
+          </button>
+          <button type="button" class="secundario" onclick="alternarSecao('lista-amigos-interessados')">
+            Amigos interessados ({{ amigos_interessados|length }})
+          </button>
+        </div>
+      </section>
+
+      <!-- Lista expansível: Amigos que confirmaram presença -->
+      <section id="lista-amigos-confirmados" hidden>
+        <h3>Amigos com presença confirmada</h3>
+        {% if amigos_confirmados %}
+          <ul>
+            {% for amigo in amigos_confirmados %}
+              <li>
+                <a href="{{ url_for('pages.perfil', username=amigo.username) }}">
+                  <strong>{{ amigo.name }}</strong> (@{{ amigo.username }})
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p>Nenhum amigo confirmou presença neste evento ainda.</p>
+        {% endif %}
+      </section>
+
+      <!-- Lista expansível: Amigos interessados -->
+      <section id="lista-amigos-interessados" hidden>
+        <h3>Amigos interessados</h3>
+        {% if amigos_interessados %}
+          <ul>
+            {% for amigo in amigos_interessados %}
+              <li>
+                <a href="{{ url_for('pages.perfil', username=amigo.username) }}">
+                  <strong>{{ amigo.name }}</strong> (@{{ amigo.username }})
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p>Nenhum amigo marcou interesse neste evento ainda.</p>
+        {% endif %}
+      </section>
+    </div>
+  </div>
+{% endblock %}

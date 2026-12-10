@@ -78,7 +78,7 @@
                 {% if post.topico %}
                   <span>• Tópico: <strong>{{ post.topico }}</strong></span>
                 {% endif %}
-                <small>({{ post.data_criacao }})</small>
+                <small>({{ post.data_criacao | data_br(True) }})</small>
               </header>
 
               <p>{{ post.conteudo }}</p>

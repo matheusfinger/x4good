@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}{{ comunidade.nome }} — X4Good{% endblock %}
+
+{% block content %}
+  <div class="dashboard-layout">
+    <!-- Painel Esquerdo: Informações da Comunidade -->
+    <aside class="dashboard-sidebar">
+      <section>
+        {% if comunidade.icone_url %}
+          <img src="{{ comunidade.icone_url }}" alt="Ícone de {{ comunidade.nome }}" width="64" height="64">
+        {% endif %}
+
+        <h2>{{ comunidade.nome }}</h2>
+        <p><small>{{ "[Comunidade Privada]" if comunidade.privada else "[Comunidade Pública]" }}</small></p>
+
+        {% if comunidade.descricao %}
+          <p>{{ comunidade.descricao }}</p>
+        {% endif %}
+
+        <ul>
+          <li><strong>Criada em:</strong> {{ comunidade.data_criacao | data_br }}</li>
+          <li><strong>Membros:</strong> {{ comunidade.total_membros }}</li>
+          <li>
+            <strong>Administrador(es):</strong>
+            {% if comunidade.admins %}
+              {% for adm in comunidade.admins %}
+                <a href="{{ url_for('pages.perfil', username=adm.username) }}">@{{ adm.username }}</a>{% if not loop.last %}, {% endif %}
+              {% endfor %}
+            {% else %}
+              <span>Não informado</span>
+            {% endif %}
+          </li>
+        </ul>
+
+        <div>
+          {% if comunidade.sou_membro %}
+            <a href="{{ url_for('pages.novo_post') }}"><button type="button">+ Publicar aqui</button></a>
+            <button type="button" class="secundario" onclick="sairComunidade('{{ comunidade.id }}')">Sair da comunidade</button>
+          {% else %}
+            <button type="button" onclick="entrarComunidadeEAtualizar('{{ comunidade.id }}')">Entrar na comunidade</button>
+          {% endif %}
+        </div>
+
+        <p><a href="{{ url_for('pages.comunidades') }}">← Voltar para comunidades</a></p>
+      </section>
+    </aside>
+
+    <!-- Painel Direito: Publicações da Comunidade -->
+    <div class="dashboard-feed">
+      <section>
+        <h2>Publicações em {{ comunidade.nome }}</h2>
+
+        {% if comunidade.privada and not comunidade.sou_membro %}
+          <p>Esta comunidade é privada. Entre na comunidade para visualizar as publicações.</p>
+        {% elif posts %}
+          <ul id="lista-posts">
+            {% for post in posts %}
+              <li>
+                <article data-post-id="{{ post.id }}">
+                  <header>
+                    <a href="{{ url_for('pages.perfil', username=post.autor) }}"><strong>@{{ post.autor }}</strong></a>
+                    {% if post.eh_anuncio %}
+                      <span><strong>[Patrocinado]</strong></span>
+                    {% endif %}
+                    {% if post.topico %}
+                      <span>• Tópico: <strong>{{ post.topico }}</strong></span>
+                    {% endif %}
+                    <small>({{ post.data_criacao | data_br(True) }})</small>
+                  </header>
+
+                  {% if post.titulo_anuncio %}
+                    <h3>{{ post.titulo_anuncio }}</h3>
+                  {% endif %}
+
+                  <p>{{ post.conteudo }}</p>
+
+                  {% if post.url_destino %}
+                    <p><a href="{{ post.url_destino }}" target="_blank">Saiba mais</a></p>
+                  {% endif %}
+
+                  {% if post.midias %}
+                    <div>
+                      {% for midia in post.midias %}
+                        {% if midia.tipo == "mp4" %}
+                          <video src="{{ midia.url }}" controls width="320"></video>
+                        {% else %}
+                          <img src="{{ midia.url }}" alt="Mídia da publicação" width="320">
+                        {% endif %}
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+
+                  {% if post.hashtags %}
+                    <p>
+                      {% for tag in post.hashtags %}
+                        <span>#{{ tag }}</span>
+                      {% endfor %}
+                    </p>
+                  {% endif %}
+
+                  {% if post.marcados %}
+                    <p><small>Marcados: {% for m in post.marcados %}@{{ m }} {% endfor %}</small></p>
+                  {% endif %}
+
+                  <footer>
+                    <p>
+                      <small>
+                        Curtidas: <span id="curtidas-{{ post.id }}">{{ post.total_curtidas }}</span> |
+                        Comentários: <span id="comentarios-count-{{ post.id }}">{{ post.total_comentarios }}</span> |
+                        Compartilhamentos: <span id="compartilhamentos-{{ post.id }}">{{ post.total_compartilhamentos }}</span>
+                      </small>
+                    </p>
+
+                    <div>
+                      <button type="button" onclick="curtirPost('{{ post.id }}')">Curtir</button>
+                      <button type="button" class="secundario" onclick="compartilharPost('{{ post.id }}')">Compartilhar</button>
+                      <button type="button" class="secundario" onclick="carregarComentarios('{{ post.id }}')">Ver comentários</button>
+                    </div>
+
+                    <form onsubmit="enviarComentario(event, '{{ post.id }}')">
+                      <input id="input-comentario-{{ post.id }}" placeholder="Escreva um comentário..." required>
+                      <button type="submit">Comentar</button>
+                    </form>
+
+                    <ul id="lista-comentarios-{{ post.id }}" hidden></ul>
+                  </footer>
+                </article>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p>Nenhuma publicação nesta comunidade ainda.</p>
+        {% endif %}
+      </section>
+    </div>
+  </div>
+{% endblock %}

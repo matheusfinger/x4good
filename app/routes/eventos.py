@@ -12,6 +12,7 @@ def criar_evento():
     nome_usuario = (dados.get("nome_usuario") or "").strip()
     nome = (dados.get("nome") or "").strip()
     data_evento_str = (dados.get("data_evento") or "").strip()
+    imagem_url = (dados.get("imagem_url") or "").strip()
     link_calendario = (dados.get("link_calendario") or "").strip()
     link_transmissao = (dados.get("link_transmissao") or "").strip()
     comunidade_id = (dados.get("comunidade_id") or "").strip() or None
@@ -33,6 +34,7 @@ def criar_evento():
             id: $evento_id,
             nome: $nome,
             data_evento: datetime($data_evento),
+            imagem_url: $imagem_url,
             link_calendario: $link_calendario,
             link_transmissao: $link_transmissao,
             data_criacao: datetime()
@@ -42,6 +44,7 @@ def criar_evento():
         RETURN e.id AS id,
                e.nome AS nome,
                toString(e.data_evento) AS data_evento,
+               e.imagem_url AS imagem_url,
                e.link_calendario AS link_calendario,
                e.link_transmissao AS link_transmissao,
                toString(e.data_criacao) AS data_criacao
@@ -50,6 +53,7 @@ def criar_evento():
         "evento_id": evento_id,
         "nome": nome,
         "data_evento": data_evento_str,
+        "imagem_url": imagem_url,
         "link_calendario": link_calendario,
         "link_transmissao": link_transmissao,
     })

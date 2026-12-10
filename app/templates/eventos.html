@@ -18,6 +18,9 @@
 
       <label for="evt-calendario">Link do Google Calendar (opcional)</label>
       <input id="evt-calendario" type="url" placeholder="https://calendar.google.com/...">
+      
+      <label for="evt-imagem">URL da imagem de divulgação (opcional)</label>
+      <input id="evt-imagem" type="url" placeholder="https://...">
 
       <label for="evt-comunidade">Comunidade organizadora (opcional)</label>
       <select id="evt-comunidade">
@@ -49,7 +52,7 @@
           <li>
             <article>
               <header>
-                <strong>{{ e.nome }}</strong>
+                <strong><a href="{{ url_for('pages.detalhe_evento', evento_id=e.id) }}">{{ e.nome }}</a></strong>
                 {% if e.comunidade %}
                   <span>• Comunidade: <em>{{ e.comunidade }}</em></span>
                 {% endif %}
@@ -57,7 +60,7 @@
               </header>
 
               <p>
-                <strong>Data:</strong> {{ e.data_evento }} |
+                <strong>Data:</strong> {{ e.data_evento | data_br(True) }} |
                 <strong>Participantes:</strong> {{ e.total_participantes }}
               </p>
 

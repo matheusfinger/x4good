@@ -107,13 +107,20 @@ def sair_comunidade(comunidade_id):
 
     resultado = db.query("""
         MATCH (u:User {username: $nome_usuario})-[r:MEMBRO_DE]->(c:Community {id: $comunidade_id})
+        OPTIONAL MATCH (outro:User)-[r_outro:MEMBRO_DE {papel: "admin"}]->(c)
+        WHERE outro.username <> $nome_usuario
+        WITH r, r.papel AS papel_atual, count(DISTINCT outro) AS outros_admins
+        WHERE papel_atual <> "admin" OR outros_admins > 0
         DELETE r
         RETURN count(r) AS removidos
     """, {"nome_usuario": nome_usuario, "comunidade_id": comunidade_id})
 
     if resultado and resultado[0]["removidos"] > 0:
         return {"mensagem": "Você saiu da comunidade"}
-    return {"erro": "Vínculo de membro não encontrado"}, 400
+
+    return {
+        "erro": "Não é possível sair: você é o único administrador desta comunidade (ou não é membro)."
+    }, 400
 
 
 @comunidades_bp.route("/<comunidade_id>/posts", methods=["GET"])

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}Pesquisa — X4Good{% endblock %}
+
+{% block content %}
+  <section>
+    <h2>
+      Resultados para "{{ q }}" em
+      {% if tipo == "usuarios" %}Usuários
+      {% elif tipo == "comunidades" %}Comunidades
+      {% else %}Eventos{% endif %}
+    </h2>
+
+    {% if not q %}
+      <p>Digite um termo na barra de pesquisa acima para buscar.</p>
+
+    {% elif resultados %}
+      {% if tipo == "usuarios" %}
+        <ul>
+          {% for u in resultados %}
+            <li>
+              <a href="{{ url_for('pages.perfil', username=u.username) }}">
+                <strong>{{ u.name }}</strong> (@{{ u.username }})
+              </a>
+              {% if u.username != usuario.username %}
+                {% if u.segue %}
+                  <span>• Seguindo</span>
+                {% else %}
+                  <button type="button" class="secundario" onclick="acaoUsuario('{{ u.username }}', 'seguir')">Seguir</button>
+                {% endif %}
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+
+      {% elif tipo == "comunidades" %}
+        <ul>
+          {% for c in resultados %}
+            <li>
+              <article>
+                <header>
+                  <strong><a href="{{ url_for('pages.detalhe_comunidade', comunidade_id=c.id) }}">{{ c.nome }}</a></strong>
+                  <span>{{ "[Privada]" if c.privada else "[Pública]" }}</span>
+                  <small>• {{ c.total_membros }} membros</small>
+                </header>
+                <p>{{ c.descricao or "Sem descrição." }}</p>
+                <div>
+                  {% if c.sou_membro %}
+                    <button type="button" class="secundario" onclick="sairComunidade('{{ c.id }}')">Sair da comunidade</button>
+                  {% else %}
+                    <button type="button" onclick="entrarComunidadeEAtualizar('{{ c.id }}')">Entrar</button>
+                  {% endif %}
+                </div>
+              </article>
+            </li>
+          {% endfor %}
+        </ul>
+
+      {% elif tipo == "eventos" %}
+        <ul>
+          {% for e in resultados %}
+            <li>
+              <article>
+                <header>
+                  <strong><a href="{{ url_for('pages.detalhe_evento', evento_id=e.id) }}">{{ e.nome }}</a></strong>
+                  {% if e.comunidade %}
+                    <span>• Comunidade: <em>{{ e.comunidade }}</em></span>
+                  {% endif %}
+                  <small>• Organizado por @{{ e.criador }}</small>
+                </header>
+                <p>
+                  <strong>Data:</strong> {{ e.data_evento | data_br(True) }} |
+                  <strong>Participantes:</strong> {{ e.total_participantes }}
+                </p>
+                <div>
+                  {% if e.meu_status == "confirmado" %}
+                    <span><strong>Presença confirmada</strong></span>
+                    <button type="button" class="secundario" onclick="cancelarParticipacaoEvento('{{ e.id }}')">Cancelar presença</button>
+                  {% elif e.meu_status == "interessado" %}
+                    <span><em>Marcado como interessado</em></span>
+                    <button type="button" onclick="participarEventoEAtualizar('{{ e.id }}', 'confirmado')">Confirmar presença</button>
+                  {% else %}
+                    <button type="button" onclick="participarEventoEAtualizar('{{ e.id }}', 'confirmado')">Confirmar presença</button>
+                    <button type="button" class="secundario" onclick="participarEventoEAtualizar('{{ e.id }}', 'interessado')">Tenho interesse</button>
+                  {% endif %}
+                </div>
+              </article>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+
+    {% else %}
+      <p>Nenhum resultado encontrado para "{{ q }}".</p>
+    {% endif %}
+  </section>
+{% endblock %}

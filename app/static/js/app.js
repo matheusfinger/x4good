@@ -3,6 +3,21 @@ const USUARIO_ATUAL = document.body.dataset.usuario || "";
 
 // ---------- Utilidades ----------
 
+function formatarDataBr(isoStr, comHora = false) {
+  if (!isoStr) return "";
+  const dt = new Date(isoStr);
+  if (Number.isNaN(dt.getTime())) return isoStr;
+
+  const data = dt.toLocaleDateString("pt-BR");
+  if (!comHora) return data;
+
+  const hora = dt.toLocaleTimeString("pt-BR", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  return `${data} às ${hora}`;
+}
+
 async function chamar(metodo, caminho, corpo) {
   try {
     const resposta = await fetch(caminho, {
@@ -69,7 +84,7 @@ async function carregarComentarios(postId) {
     ? dados
         .map(
           (c) =>
-            `<li><strong>@${c.autor}:</strong> ${c.conteudo} <small>(${c.data_criacao})</small></li>`
+            `<li><strong>@${c.autor}:</strong> ${c.conteudo} <small>(${formatarDataBr(c.data_criacao, true)})</small></li>`
         )
         .join("")
     : "<li><em>Nenhum comentário ainda.</em></li>";
@@ -332,6 +347,7 @@ if (formCriarEvento) {
       nome_usuario: USUARIO_ATUAL,
       nome: $("evt-nome").value.trim(),
       data_evento: $("evt-data").value,
+      imagem_url: $("evt-imagem").value.trim(),
       link_transmissao: $("evt-transmissao").value.trim(),
       link_calendario: $("evt-calendario").value.trim(),
       comunidade_id: $("evt-comunidade").value || null,
@@ -366,5 +382,12 @@ async function cancelarParticipacaoEvento(eventoId) {
     window.location.reload();
   } else {
     mostrarMensagem(dados.erro || "Erro ao cancelar participação.", false);
+  }
+}
+
+function alternarSecao(id) {
+  const el = $(id);
+  if (el) {
+    el.hidden = !el.hidden;
   }
 }
