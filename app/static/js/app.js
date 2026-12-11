@@ -702,10 +702,17 @@ function renderizarItemFeed(post) {
           .join(" ")}</p>`
       : "";
 
+  const compartilhadoHtml = post.compartilhado_por
+    ? `<div class="small text-muted border-bottom pb-2 mb-2">
+         🔁 Compartilhado por <a href="/perfil/${encodeURIComponent(post.compartilhado_por)}" class="fw-semibold text-decoration-none">@${post.compartilhado_por}</a>
+       </div>`
+    : "";
+      
   return `
     <li class="mb-3">
       <article class="card shadow-sm ${post.eh_anuncio ? "border-warning" : ""}" data-post-id="${post.id}">
         <div class="card-body">
+          ${compartilhadoHtml}
           <header class="d-flex justify-content-between align-items-start gap-3 bg-transparent border-0 p-0 mb-3">
             <div>
               <a href="/perfil/${encodeURIComponent(post.autor)}" class="fw-bold text-decoration-none">@${post.autor}</a>
