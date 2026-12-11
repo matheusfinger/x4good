@@ -73,6 +73,23 @@ async function compartilharPost(postId) {
   }
 }
 
+function renderizarItemComentario(c, postId, postAutor) {
+  const podeExcluir = c.autor === USUARIO_ATUAL || postAutor === USUARIO_ATUAL;
+  const botaoExcluir = podeExcluir
+    ? `<button type="button" class="btn btn-link text-danger btn-sm p-0 text-decoration-none" onclick="excluirComentario('${c.id}', '${postId}')">Excluir</button>`
+    : "";
+
+  return `
+    <li class="list-group-item px-0 py-2 d-flex justify-content-between align-items-start gap-2" data-comentario-id="${c.id}">
+      <div>
+        <a href="/perfil/${encodeURIComponent(c.autor)}" class="fw-semibold text-decoration-none">@${c.autor}</a>:
+        <span>${c.conteudo}</span>
+        <small class="text-muted d-block">${formatarDataBr(c.data_criacao, true)}</small>
+      </div>
+      ${botaoExcluir}
+    </li>`;
+}
+
 async function carregarComentarios(postId) {
   const lista = $(`lista-comentarios-${postId}`);
   if (!lista) return;
@@ -80,15 +97,36 @@ async function carregarComentarios(postId) {
   const { ok, dados } = await chamar("GET", `/posts/${postId}/comentarios`);
   if (!ok) return;
 
+  const card = document.querySelector(`article[data-post-id="${postId}"]`);
+  const linkAutor = card ? card.querySelector("header a") : null;
+  const postAutor = linkAutor ? linkAutor.textContent.trim().replace(/^@/, "") : "";
+
   lista.innerHTML = dados.length
-    ? dados
-        .map(
-          (c) =>
-            `<li><strong>@${c.autor}:</strong> ${c.conteudo} <small>(${formatarDataBr(c.data_criacao, true)})</small></li>`
-        )
-        .join("")
-    : "<li><em>Nenhum comentário ainda.</em></li>";
+    ? dados.map((c) => renderizarItemComentario(c, postId, postAutor)).join("")
+    : `<li class="list-group-item px-0 py-2 text-muted"><em>Nenhum comentário ainda.</em></li>`;
   lista.hidden = false;
+}
+
+async function excluirComentario(comentarioId, postId) {
+  if (!confirm("Excluir este comentário?")) return;
+
+  const { ok, dados } = await chamar("DELETE", `/posts/comentarios/${encodeURIComponent(comentarioId)}`, {
+    nome_usuario: USUARIO_ATUAL,
+  });
+
+  if (!ok) {
+    mostrarMensagem(dados.erro || "Erro ao excluir comentário.", false);
+    return;
+  }
+
+  const item = document.querySelector(`li[data-comentario-id="${comentarioId}"]`);
+  if (item) item.remove();
+
+  const contador = $(`comentarios-count-${postId}`);
+  if (contador) {
+    const atual = parseInt(contador.textContent, 10) || 0;
+    contador.textContent = Math.max(0, atual - 1);
+  }
 }
 
 async function enviarComentario(event, postId) {
@@ -744,6 +782,7 @@ function renderizarItemFeed(post) {
                 <button type="button" class="btn btn-outline-primary" onclick="curtirPost('${post.id}')">Curtir</button>
                 <button type="button" class="btn btn-outline-secondary" onclick="compartilharPost('${post.id}')">Compartilhar</button>
                 <button type="button" class="btn btn-outline-secondary" onclick="carregarComentarios('${post.id}')">Ver comentários</button>
+                ${botoesAutorHtml}
               </div>
             </div>
 

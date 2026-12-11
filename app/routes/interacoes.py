@@ -1,5 +1,5 @@
 import uuid
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, session
 from app.db import db
 
 interacoes_bp = Blueprint("interacoes", __name__)
@@ -186,3 +186,24 @@ def registrar_visualizacao(post_id):
         return {"erro": "Usuário ou publicação não encontrados"}, 400
 
     return {"mensagem": "Visualização registrada"}, 201
+
+@interacoes_bp.route("/comentarios/<comentario_id>", methods=["DELETE"])
+def excluir_comentario(comentario_id):
+    dados = request.get_json(silent=True) or {}
+    username = (dados.get("nome_usuario") or session.get("usuario", {}).get("username") or "").strip()
+
+    if not username:
+        return jsonify({"erro": "Usuário não autenticado."}), 401
+
+    resultado = db.query("""
+        MATCH (u:User {username: $username})
+        MATCH (cm:Comment {id: $comentario_id})-[:EM_POST]->(p:Post)
+        WHERE (u)-[:COMENTOU]->(cm) OR (u)-[:PUBLICOU]->(p)
+        DETACH DELETE cm
+        RETURN count(*) AS removido
+    """, {"username": username, "comentario_id": comentario_id})
+
+    if not resultado or resultado[0]["removido"] == 0:
+        return jsonify({"erro": "Comentário não encontrado ou você não tem permissão para excluí-lo."}), 403
+
+    return jsonify({"mensagem": "Comentário excluído com sucesso."}), 200
