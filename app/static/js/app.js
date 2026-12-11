@@ -865,3 +865,116 @@ async function carregarMaisRecomendadasComunidades() {
     btn.remove();
   }
 }
+
+// ---------- Paginação de Eventos (Meus + Recomendados) ----------
+
+function renderizarCardEvento(evt, ehRecomendado) {
+  let papelTag = "";
+  if (!ehRecomendado) {
+    if (evt.sou_organizador) {
+      papelTag = ` <span>• <em>Organizador</em></span>`;
+    } else if (evt.meu_status) {
+      const statusCap = evt.meu_status.charAt(0).toUpperCase() + evt.meu_status.slice(1);
+      papelTag = ` <span>• <em>${statusCap}</em></span>`;
+    }
+  }
+
+  const descHtml = evt.descricao ? `<p>${evt.descricao}</p>` : "";
+
+  let motivoHtml = "";
+  if (ehRecomendado) {
+    if (evt.amigos_interessados > 0) {
+      motivoHtml = `${evt.amigos_interessados} pessoa(s) que você segue vai(vão) participar • `;
+    } else if (evt.da_minha_comunidade > 0 && evt.comunidade_nome) {
+      motivoHtml = `Da comunidade ${evt.comunidade_nome} • `;
+    }
+  } else if (evt.comunidade_nome) {
+    motivoHtml = ` • Comunidade: ${evt.comunidade_nome}`;
+  }
+
+  let localHtml = "";
+  if (evt.local_nome) {
+    localHtml = ` • 📍 ${evt.local_nome}${evt.local_cidade ? ` (${evt.local_cidade})` : ""}`;
+  } else if (evt.link_transmissao) {
+    localHtml = ` • 🌐 Evento online`;
+  }
+
+  const infoRodape = ehRecomendado
+    ? `${motivoHtml}${evt.total_confirmados} confirmado(s)${localHtml}`
+    : `${evt.total_confirmados} confirmado(s)${motivoHtml}${localHtml}`;
+
+  return `
+    <li>
+      <a href="/eventos/${encodeURIComponent(evt.id)}/painel">
+        <strong>${evt.nome}</strong>
+      </a>
+      <span> — ${formatarDataBr(evt.data_evento, true)}</span>
+      ${papelTag}
+      ${descHtml}
+      <small>${infoRodape}</small>
+    </li>`;
+}
+
+async function carregarMaisMeusEventos() {
+  const btn = $("btn-mais-meus-eventos");
+  const lista = $("lista-meus-eventos");
+  if (!btn || !lista) return;
+
+  const offset = Number(btn.dataset.offset || 0);
+  const textoOriginal = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Carregando...";
+
+  const { ok, dados } = await chamar("GET", `/eventos/mais-meus?offset=${offset}`);
+  if (!ok) {
+    btn.disabled = false;
+    btn.textContent = textoOriginal;
+    mostrarMensagem(dados.erro || "Erro ao carregar mais eventos.", false);
+    return;
+  }
+
+  lista.insertAdjacentHTML(
+    "beforeend",
+    dados.eventos.map((e) => renderizarCardEvento(e, false)).join("")
+  );
+
+  if (dados.tem_mais) {
+    btn.dataset.offset = dados.proximo_offset;
+    btn.disabled = false;
+    btn.textContent = textoOriginal;
+  } else {
+    btn.remove();
+  }
+}
+
+async function carregarMaisRecomendadosEventos() {
+  const btn = $("btn-mais-recomendados-eventos");
+  const lista = $("lista-recomendados-eventos");
+  if (!btn || !lista) return;
+
+  const offset = Number(btn.dataset.offset || 0);
+  const textoOriginal = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Carregando...";
+
+  const { ok, dados } = await chamar("GET", `/eventos/mais-recomendados?offset=${offset}`);
+  if (!ok) {
+    btn.disabled = false;
+    btn.textContent = textoOriginal;
+    mostrarMensagem(dados.erro || "Erro ao carregar mais recomendações.", false);
+    return;
+  }
+
+  lista.insertAdjacentHTML(
+    "beforeend",
+    dados.eventos.map((e) => renderizarCardEvento(e, true)).join("")
+  );
+
+  if (dados.tem_mais) {
+    btn.dataset.offset = dados.proximo_offset;
+    btn.disabled = false;
+    btn.textContent = textoOriginal;
+  } else {
+    btn.remove();
+  }
+}

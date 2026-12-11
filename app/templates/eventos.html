@@ -48,89 +48,102 @@
     </form>
   </section>
 
-  <!-- Listar Eventos -->
   <section>
-    <h2>Agenda de Eventos</h2>
+      <h2>Meus Eventos</h2>
+      {% if meus_eventos %}
+        <ul id="lista-meus-eventos">
+          {% for evt in meus_eventos %}
+            <li>
+              <a href="{{ url_for('pages.detalhe_evento', evento_id=evt.id) }}">
+                <strong>{{ evt.nome }}</strong>
+              </a>
+              <span> — {{ evt.data_evento | data_br(True) }}</span>
+              {% if evt.sou_organizador %}
+                <span>• <em>Organizador</em></span>
+              {% elif evt.meu_status %}
+                <span>• <em>{{ evt.meu_status | capitalize }}</em></span>
+              {% endif %}
+              {% if evt.descricao %}
+                <p>{{ evt.descricao }}</p>
+              {% endif %}
+              <small>
+                {{ evt.total_confirmados }} confirmado(s)
+                {% if evt.comunidade_nome %}
+                  • Comunidade: {{ evt.comunidade_nome }}
+                {% endif %}
+                {% if evt.local_nome %}
+                  • 📍 {{ evt.local_nome }}{% if evt.local_cidade %} ({{ evt.local_cidade }}){% endif %}
+                {% elif evt.link_transmissao %}
+                  • 🌐 Evento online
+                {% endif %}
+              </small>
+            </li>
+          {% endfor %}
+        </ul>
 
-    <div>
-      {% if mostrar_todos %}
-        <a href="{{ url_for('pages.eventos') }}"><button type="button" class="secundario">Mostrar apenas próximos</button></a>
+        {% if tem_mais_meus %}
+          <div>
+            <button
+              type="button"
+              id="btn-mais-meus-eventos"
+              class="secundario"
+              data-offset="5"
+              onclick="carregarMaisMeusEventos()"
+            >
+              Carregar mais meus eventos
+            </button>
+          </div>
+        {% endif %}
       {% else %}
-        <a href="{{ url_for('pages.eventos', todos='true') }}"><button type="button" class="secundario">Incluir eventos encerrados</button></a>
+        <p>Você ainda não tem próximos eventos confirmados ou de interesse.</p>
       {% endif %}
-    </div>
+    </section>
 
-    {% if eventos_recomendados %}
-      <section>
-        <h2>Eventos recomendados para você</h2>
-        <ul>
+    <section>
+      <h2>Eventos Recomendados para Você</h2>
+      {% if eventos_recomendados %}
+        <ul id="lista-recomendados-eventos">
           {% for evt in eventos_recomendados %}
             <li>
               <a href="{{ url_for('pages.detalhe_evento', evento_id=evt.id) }}">
                 <strong>{{ evt.nome }}</strong>
               </a>
               <span> — {{ evt.data_evento | data_br(True) }}</span>
-              {% if evt.descricao %}<p>{{ evt.descricao }}</p>{% endif %}
+              {% if evt.descricao %}
+                <p>{{ evt.descricao }}</p>
+              {% endif %}
               <small>
                 {% if evt.amigos_interessados > 0 %}
-                  {{ evt.amigos_interessados }} pessoa(s) que você segue vai(vão) participar
-                {% else %}
-                  Relacionado a uma comunidade que você participa
+                  {{ evt.amigos_interessados }} pessoa(s) que você segue vai(vão) participar •
+                {% elif evt.da_minha_comunidade > 0 %}
+                  Da comunidade {{ evt.comunidade_nome }} •
+                {% endif %}
+                {{ evt.total_confirmados }} confirmado(s)
+                {% if evt.local_nome %}
+                  • 📍 {{ evt.local_nome }}{% if evt.local_cidade %} ({{ evt.local_cidade }}){% endif %}
+                {% elif evt.link_transmissao %}
+                  • 🌐 Evento online
                 {% endif %}
               </small>
             </li>
           {% endfor %}
         </ul>
-      </section>
-    {% endif %}
 
-    {% if eventos %}
-      <ul>
-        {% for e in eventos %}
-          <li>
-            <article>
-              <header>
-                <strong><a href="{{ url_for('pages.detalhe_evento', evento_id=e.id) }}">{{ e.nome }}</a></strong>
-                {% if e.comunidade %}
-                  <span>• Comunidade: <em>{{ e.comunidade }}</em></span>
-                {% endif %}
-                <small>• Organizado por @{{ e.criador }}</small>
-              </header>
-
-              <p>
-                <strong>Data:</strong> {{ e.data_evento | data_br(True) }} |
-                <strong>Participantes:</strong> {{ e.total_participantes }}
-              </p>
-
-              <p>
-                {% if e.link_transmissao %}
-                  <a href="{{ e.link_transmissao }}" target="_blank">Acessar transmissão</a>
-                {% endif %}
-                {% if e.link_transmissao and e.link_calendario %} | {% endif %}
-                {% if e.link_calendario %}
-                  <a href="{{ e.link_calendario }}" target="_blank">Adicionar ao calendário</a>
-                {% endif %}
-              </p>
-
-              <div>
-                {% if e.meu_status == "confirmado" %}
-                  <span><strong>Presença confirmada</strong></span>
-                  <button type="button" class="secundario" onclick="cancelarParticipacaoEvento('{{ e.id }}')">Cancelar presença</button>
-                {% elif e.meu_status == "interessado" %}
-                  <span><em>Marcado como interessado</em></span>
-                  <button type="button" onclick="participarEventoEAtualizar('{{ e.id }}', 'confirmado')">Confirmar presença</button>
-                  <button type="button" class="secundario" onclick="cancelarParticipacaoEvento('{{ e.id }}')">Remover interesse</button>
-                {% else %}
-                  <button type="button" onclick="participarEventoEAtualizar('{{ e.id }}', 'confirmado')">Confirmar presença</button>
-                  <button type="button" class="secundario" onclick="participarEventoEAtualizar('{{ e.id }}', 'interessado')">Tenho interesse</button>
-                {% endif %}
-              </div>
-            </article>
-          </li>
-        {% endfor %}
-      </ul>
-    {% else %}
-      <p>Nenhum evento encontrado.</p>
-    {% endif %}
-  </section>
+        {% if tem_mais_recomendados %}
+          <div>
+            <button
+              type="button"
+              id="btn-mais-recomendados-eventos"
+              class="secundario"
+              data-offset="5"
+              onclick="carregarMaisRecomendadosEventos()"
+            >
+              Carregar mais recomendações
+            </button>
+          </div>
+        {% endif %}
+      {% else %}
+        <p>Nenhuma recomendação de evento no momento. Use a busca acima para explorar eventos!</p>
+      {% endif %}
+    </section>
 {% endblock %}

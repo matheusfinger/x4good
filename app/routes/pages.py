@@ -296,47 +296,122 @@ def mais_comunidades_recomendadas():
         "proximo_offset": offset + limit,
     })
 
-@pages_bp.route("/eventos/painel", methods=["GET"])
-@login_obrigatorio
-def eventos():
-    mostrar_todos = request.args.get("todos", "false").lower() == "true"
-    usuario_logado = session["usuario"]["username"]
-
-    lista_eventos = db.query("""
-        MATCH (criador:User)-[:CRIOU_EVENTO]->(e:Event)
-        WHERE $mostrar_todos OR e.data_evento >= datetime()
-        OPTIONAL MATCH (e)-[:DA_COMUNIDADE]->(c:Community)
-        OPTIONAL MATCH (p:User)-[:PARTICIPA_DE]->(e)
-        WITH e, criador, c, count(DISTINCT p) AS total_participantes
-        OPTIONAL MATCH (eu:User {username: $eu})-[r:PARTICIPA_DE]->(e)
+def buscar_meus_eventos_paginados(usuario_logado, offset=0, limit=5):
+    eventos = db.query("""
+        MATCH (eu:User {username: $eu})-[:CRIOU_EVENTO|PARTICIPA_DE]->(e:Event)
+        WHERE e.data_evento >= datetime()
+        WITH DISTINCT eu, e
+        OPTIONAL MATCH (eu)-[p:PARTICIPA_DE]->(e)
+        OPTIONAL MATCH (e)-[:NA_COMUNIDADE]->(c:Community)
+        OPTIONAL MATCH (e)-[:OCORRE_EM]->(loc:Location)
+        OPTIONAL MATCH (part:User)-[:PARTICIPA_DE {status: "confirmado"}]->(e)
+        WITH e, c, loc, p.status AS meu_status,
+             exists((eu)-[:CRIOU_EVENTO]->(e)) AS sou_organizador,
+             count(DISTINCT part) AS total_confirmados
         RETURN e.id AS id,
                e.nome AS nome,
+               e.descricao AS descricao,
                toString(e.data_evento) AS data_evento,
-               e.link_calendario AS link_calendario,
                e.link_transmissao AS link_transmissao,
-               criador.username AS criador,
-               c.nome AS comunidade,
-               total_participantes,
-               r.status AS meu_status
+               meu_status,
+               sou_organizador,
+               total_confirmados,
+               c.nome AS comunidade_nome,
+               loc.nome AS local_nome,
+               loc.cidade AS local_cidade
         ORDER BY e.data_evento ASC
-    """, {"mostrar_todos": mostrar_todos, "eu": usuario_logado})
+        SKIP $offset
+        LIMIT $limit_mais_um
+    """, {"eu": usuario_logado, "offset": offset, "limit_mais_um": limit + 1})
 
-    comunidades = db.query("""
-        MATCH (c:Community)
-        RETURN c.id AS id, c.nome AS nome
-        ORDER BY c.nome ASC
-    """)
+    tem_mais = len(eventos) > limit
+    return eventos[:limit], tem_mais
 
-    eventos_recomendados = recomendar_eventos(usuario_logado).get("recomendacoes", [])
+
+def buscar_eventos_recomendados_paginados(usuario_logado, offset=0, limit=5):
+    recomendados = db.query("""
+        MATCH (eu:User {username: $eu})
+        MATCH (e:Event)
+        WHERE e.data_evento >= datetime()
+          AND NOT (eu)-[:PARTICIPA_DE]->(e)
+          AND NOT (eu)-[:CRIOU_EVENTO]->(e)
+        OPTIONAL MATCH (eu)-[:SEGUE]->(amigo:User)-[p:PARTICIPA_DE]->(e)
+        WHERE p.status IN ["confirmado", "interessado"]
+        OPTIONAL MATCH (eu)-[:MEMBRO_DE]->(c_minha:Community)<-[:NA_COMUNIDADE]-(e)
+        WITH e,
+             count(DISTINCT amigo) AS amigos_interessados,
+             count(DISTINCT c_minha) AS da_minha_comunidade
+        WHERE amigos_interessados > 0 OR da_minha_comunidade > 0
+        OPTIONAL MATCH (e)-[:NA_COMUNIDADE]->(c:Community)
+        OPTIONAL MATCH (e)-[:OCORRE_EM]->(loc:Location)
+        OPTIONAL MATCH (part:User)-[:PARTICIPA_DE {status: "confirmado"}]->(e)
+        WITH e, c, loc, amigos_interessados, da_minha_comunidade,
+             count(DISTINCT part) AS total_confirmados
+        RETURN e.id AS id,
+               e.nome AS nome,
+               e.descricao AS descricao,
+               toString(e.data_evento) AS data_evento,
+               e.link_transmissao AS link_transmissao,
+               amigos_interessados,
+               da_minha_comunidade,
+               total_confirmados,
+               c.nome AS comunidade_nome,
+               loc.nome AS local_nome,
+               loc.cidade AS local_cidade
+        ORDER BY amigos_interessados DESC, da_minha_comunidade DESC, e.data_evento ASC
+        SKIP $offset
+        LIMIT $limit_mais_um
+    """, {"eu": usuario_logado, "offset": offset, "limit_mais_um": limit + 1})
+
+    tem_mais = len(recomendados) > limit
+    return recomendados[:limit], tem_mais
+
+
+@pages_bp.route("/eventos", methods=["GET"])
+@login_obrigatorio
+def eventos():
+    usuario_logado = session["usuario"]["username"]
+    meus, tem_mais_meus = buscar_meus_eventos_paginados(usuario_logado, offset=0, limit=5)
+    recomendados, tem_mais_recomendados = buscar_eventos_recomendados_paginados(usuario_logado, offset=0, limit=5)
 
     return render_template(
         "eventos.html",
         usuario=session["usuario"],
-        eventos=lista_eventos,
-        comunidades=comunidades,
-        mostrar_todos=mostrar_todos,
-        eventos_recomendados=eventos_recomendados
+        meus_eventos=meus,
+        tem_mais_meus=tem_mais_meus,
+        eventos_recomendados=recomendados,
+        tem_mais_recomendados=tem_mais_recomendados,
     )
+
+
+@pages_bp.route("/eventos/mais-meus", methods=["GET"])
+@login_obrigatorio
+def mais_meus_eventos():
+    usuario_logado = session["usuario"]["username"]
+    offset = max(0, request.args.get("offset", default=0, type=int))
+    limit = 5
+
+    lista, tem_mais = buscar_meus_eventos_paginados(usuario_logado, offset=offset, limit=limit)
+    return jsonify({
+        "eventos": lista,
+        "tem_mais": tem_mais,
+        "proximo_offset": offset + limit,
+    })
+
+
+@pages_bp.route("/eventos/mais-recomendados", methods=["GET"])
+@login_obrigatorio
+def mais_eventos_recomendados():
+    usuario_logado = session["usuario"]["username"]
+    offset = max(0, request.args.get("offset", default=0, type=int))
+    limit = 5
+
+    lista, tem_mais = buscar_eventos_recomendados_paginados(usuario_logado, offset=offset, limit=limit)
+    return jsonify({
+        "eventos": lista,
+        "tem_mais": tem_mais,
+        "proximo_offset": offset + limit,
+    })
 
 @pages_bp.route("/buscar", methods=["GET"])
 @login_obrigatorio
