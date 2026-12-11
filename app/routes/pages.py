@@ -64,14 +64,12 @@ def dashboard():
 
     comunidades = db.query("""
         MATCH (eu:User {username: $eu})-[:MEMBRO_DE]->(c:Community)
-        OPTIONAL MATCH (m:User)-[:MEMBRO_DE]->(c)
         RETURN c.id AS id,
                c.nome AS nome,
-               c.descricao AS descricao,
-               count(DISTINCT m) AS total_membros
+               c.descricao AS descricao
         ORDER BY c.nome ASC
     """, {"eu": usuario_logado})
-
+    
     eventos = db.query("""
         MATCH (eu:User {username: $eu})-[r:PARTICIPA_DE {status: "confirmado"}]->(e:Event)
         WHERE e.data_evento >= datetime()

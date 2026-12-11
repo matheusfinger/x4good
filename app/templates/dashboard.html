@@ -3,163 +3,219 @@
 {% block title %}Dashboard — X4Good{% endblock %}
 
 {% block content %}
-  <div class="dashboard-layout">
-    <!-- Barra Lateral Esquerda: Minhas Comunidades e Eventos Confirmados -->
-    <aside class="dashboard-sidebar">
-      <section id="comunidades">
-        <h2>Minhas Comunidades</h2>
-        {% if comunidades %}
-          <ul>
-            {% for c in comunidades %}
-              <li>
-                <strong><a href="{{ url_for('pages.detalhe_comunidade', comunidade_id=c.id) }}">{{ c.nome }}</a></strong>
-                <br><small>{{ c.total_membros }} membros</small>
-                {% if c.descricao %}
-                  <p><small>{{ c.descricao }}</small></p>
-                {% endif %}
-              </li>
-            {% endfor %}
-          </ul>
-        {% else %}
-          <p><small>Você ainda não participa de nenhuma comunidade.</small></p>
-        {% endif %}
-        <p><a href="{{ url_for('pages.comunidades') }}">Explorar comunidades</a></p>
-      </section>
+  <div class="row g-4">
+    <!-- Coluna Esquerda: Minhas Comunidades e Meus Eventos -->
+    <aside class="col-lg-4">
+      <div class="sticky-top" style="top: 5rem;">
+        <section id="comunidades" class="card shadow-sm mb-3">
+          <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <h2 class="h6 mb-0 fw-bold">Minhas Comunidades</h2>
+            <a href="{{ url_for('pages.comunidades') }}" class="small text-decoration-none">Explorar</a>
+          </div>
+          <div class="card-body">
+            {% if comunidades %}
+              <ul class="list-group list-group-flush">
+                {% for c in comunidades %}
+                  <li class="list-group-item px-0">
+                    <div class="d-flex justify-content-between align-items-start">
+                      <a href="{{ url_for('pages.detalhe_comunidade', comunidade_id=c.id) }}" class="fw-semibold text-decoration-none">
+                        {{ c.nome }}
+                      </a>
+                    </div>
+                    {% if c.descricao %}
+                      <p class="small text-muted mb-0 mt-1">{{ c.descricao }}</p>
+                    {% endif %}
+                  </li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p class="small text-muted mb-0">Você ainda não participa de nenhuma comunidade.</p>
+            {% endif %}
+          </div>
+        </section>
 
-      <section id="eventos">
-        <h2>Meus Eventos</h2>
-        {% if eventos %}
-          <ul>
-            {% for e in eventos %}
-              <li>
-                <strong><a href="{{ url_for('pages.detalhe_evento', evento_id=e.id) }}">{{ e.nome }}</a></strong>
-                <br><small>{{ e.data_evento | data_br(True) }}</small>
-                {% if e.link_transmissao %}
-                  <br><a href="{{ e.link_transmissao }}" target="_blank">Acessar sala</a>
-                {% endif %}
-              </li>
-            {% endfor %}
-          </ul>
-        {% else %}
-          <p><small>Nenhum evento confirmado.</small></p>
-        {% endif %}
-        <p><a href="{{ url_for('pages.eventos') }}">Ver agenda de eventos</a></p>
-      </section>
+        <section id="eventos" class="card shadow-sm">
+          <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <h2 class="h6 mb-0 fw-bold">Meus Eventos</h2>
+            <a href="{{ url_for('pages.eventos') }}" class="small text-decoration-none">Agenda</a>
+          </div>
+          <div class="card-body">
+            {% if eventos %}
+              <ul class="list-group list-group-flush">
+                {% for e in eventos %}
+                  <li class="list-group-item px-0">
+                    <a href="{{ url_for('pages.detalhe_evento', evento_id=e.id) }}" class="fw-semibold text-decoration-none d-block">
+                      {{ e.nome }}
+                    </a>
+                    <small class="text-muted d-block">{{ e.data_evento | data_br(True) }}</small>
+                    {% if e.link_transmissao %}
+                      <a href="{{ e.link_transmissao }}" target="_blank" class="badge bg-primary-subtle text-primary text-decoration-none mt-1">
+                        Acessar sala
+                      </a>
+                    {% endif %}
+                  </li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p class="small text-muted mb-0">Nenhum evento confirmado.</p>
+            {% endif %}
+          </div>
+        </section>
+      </div>
     </aside>
 
-    <!-- Coluna Principal (Direita): Ações Rápidas e Feed -->
-    <div class="dashboard-feed">
-      <section>
-        <h2>Olá, {{ usuario.name }}!</h2>
-        <div>
-          <a href="{{ url_for('pages.novo_post') }}"><button type="button">+ Criar Publicação</button></a>
+    <!-- Coluna Principal: Boas-vindas e Feed -->
+    <div class="col-lg-8">
+      <section class="card shadow-sm mb-4">
+        <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div>
+            <h2 class="h5 mb-0">Olá, {{ usuario.name }}!</h2>
+            <small class="text-muted">Compartilhe novidades com seus amigos e comunidades.</small>
+          </div>
+          <a href="{{ url_for('pages.novo_post') }}" class="btn btn-primary">+ Criar Publicação</a>
         </div>
       </section>
 
       <section>
-        <h2>Feed de Publicações</h2>
+        <h2 class="h5 mb-3 fw-bold">Feed de Publicações</h2>
 
         {% if posts %}
-          <ul id="lista-posts">
+          <ul id="lista-posts" class="list-unstyled">
             {% for post in posts %}
-              <li>
-                <article data-post-id="{{ post.id }}">
-                  <header>
-                    <a href="{{ url_for('pages.perfil', username=post.autor) }}"><strong>@{{ post.autor }}</strong></a>
-                    {% if post.eh_anuncio %}
-                      <span><strong>[Patrocinado]</strong></span>
-                    {% endif %}
-                    {% if post.comunidade %}
-                      <span>em <em>{{ post.comunidade }}</em></span>
-                    {% endif %}
-                    {% if post.topico %}
-                      <span>• Tópico: <strong>{{ post.topico }}</strong></span>
-                    {% endif %}
-                    <small>({{ post.data_criacao | data_br(True) }})</small>
+              <li class="mb-3">
+                <article class="card shadow-sm {{ 'border-warning' if post.eh_anuncio else '' }}" data-post-id="{{ post.id }}">
+                  <div class="card-body">
+                    <header class="d-flex justify-content-between align-items-start gap-3 bg-transparent border-0 p-0 mb-3">
+                      <!-- Esquerda: Autor (e comunidade/anúncio se houver) -->
+                      <div>
+                        <a href="{{ url_for('pages.perfil', username=post.autor) }}" class="fw-bold text-decoration-none">
+                          @{{ post.autor }}
+                        </a>
+                        {% if post.eh_anuncio %}
+                          <span class="badge bg-warning text-dark ms-1">Patrocinado</span>
+                        {% endif %}
+                        {% if post.comunidade %}
+                          <div class="small text-muted">em {{ post.comunidade }}</div>
+                        {% endif %}
+                      </div>
+
+                      <!-- Direita: Localização em cima + Tópico - Data/Hora embaixo -->
+                      <div class="text-end small text-muted">
+                        {% if post.local_nome %}
+                          <div>
+                            📍
+                            {% if post.local_lat is not none and post.local_lon is not none %}
+                              <a href="https://www.google.com/maps/search/?api=1&query={{ post.local_lat }},{{ post.local_lon }}" target="_blank" class="text-decoration-none">
+                                {{ post.local_nome }}{% if post.local_cidade %} ({{ post.local_cidade }}){% endif %}
+                              </a>
+                            {% else %}
+                              {{ post.local_nome }}{% if post.local_cidade %} ({{ post.local_cidade }}){% endif %}
+                            {% endif %}
+                          </div>
+                        {% endif %}
+
+                        <div>
+                          {% if post.topico %}
+                            <strong>{{ post.topico }}</strong> -
+                          {% endif %}
+                          <span>{{ post.data_criacao | data_br(True) }}</span>
+                        </div>
+                      </div>
+                    </header>
+
                     {% if post.local_nome %}
-                      <span>
-                        • 📍
+                      <p class="small text-muted mb-2">
+                        📍
                         {% if post.local_lat is not none and post.local_lon is not none %}
-                          <a href="https://www.google.com/maps/search/?api=1&query={{ post.local_lat }},{{ post.local_lon }}" target="_blank">
+                          <a href="https://www.google.com/maps/search/?api=1&query={{ post.local_lat }},{{ post.local_lon }}" target="_blank" class="text-decoration-none">
                             {{ post.local_nome }}{% if post.local_cidade %} ({{ post.local_cidade }}){% endif %}
                           </a>
                         {% else %}
                           {{ post.local_nome }}{% if post.local_cidade %} ({{ post.local_cidade }}){% endif %}
                         {% endif %}
-                      </span>
+                      </p>
                     {% endif %}
-                  </header>
 
-                  {% if post.titulo_anuncio %}
-                    <h3>{{ post.titulo_anuncio }}</h3>
-                  {% endif %}
+                    {% if post.titulo_anuncio %}
+                      <h3 class="h5 fw-bold">{{ post.titulo_anuncio }}</h3>
+                    {% endif %}
 
-                  <p>{{ post.conteudo }}</p>
+                    <p class="card-text">{{ post.conteudo }}</p>
 
-                  {% if post.url_destino %}
-                    <p><a href="{{ post.url_destino }}" target="_blank">Saiba mais</a></p>
-                  {% endif %}
+                    {% if post.url_destino %}
+                      <p>
+                        <a href="{{ post.url_destino }}" target="_blank" class="btn btn-sm btn-outline-primary">Saiba mais</a>
+                      </p>
+                    {% endif %}
 
-                  {% if post.midias %}
-                    <div>
-                      {% for midia in post.midias %}
-                        {% if midia.tipo == "mp4" %}
-                          <video src="{{ midia.url }}" controls width="320"></video>
-                        {% else %}
-                          <img src="{{ midia.url }}" alt="Mídia da publicação" width="320">
-                        {% endif %}
-                      {% endfor %}
-                    </div>
-                  {% endif %}
+                    {% if post.midias %}
+                      <div class="mb-3 d-flex flex-wrap gap-2">
+                        {% for midia in post.midias %}
+                          {% if midia.tipo == "mp4" %}
+                            <video src="{{ midia.url }}" controls class="rounded border" style="max-width: 100%; max-height: 360px;"></video>
+                          {% else %}
+                            <img src="{{ midia.url }}" alt="Mídia da publicação" class="img-fluid rounded border" style="max-height: 360px;">
+                          {% endif %}
+                        {% endfor %}
+                      </div>
+                    {% endif %}
 
-                  {% if post.hashtags %}
-                    <p>
-                      {% for tag in post.hashtags %}
-                        <span>#{{ tag }}</span>
-                      {% endfor %}
-                    </p>
-                  {% endif %}
+                    {% if post.hashtags %}
+                      <div class="mb-2">
+                        {% for tag in post.hashtags %}
+                          <span class="badge bg-light text-primary border me-1">#{{ tag }}</span>
+                        {% endfor %}
+                      </div>
+                    {% endif %}
 
-                  {% if post.marcados %}
-                    <p><small>Marcados: {% for m in post.marcados %}@{{ m }} {% endfor %}</small></p>
-                  {% endif %}
+                    {% if post.marcados %}
+                      <p class="small text-muted mb-2">
+                        Marcados: {% for m in post.marcados %}<span class="fw-semibold">@{{ m }}</span> {% endfor %}
+                      </p>
+                    {% endif %}
 
-                  <footer>
-                    <p>
-                      <small>
-                        Curtidas: <span id="curtidas-{{ post.id }}">{{ post.total_curtidas }}</span> |
-                        Comentários: <span id="comentarios-count-{{ post.id }}">{{ post.total_comentarios }}</span> |
-                        Compartilhamentos: <span id="compartilhamentos-{{ post.id }}">{{ post.total_compartilhamentos }}</span>
-                      </small>
-                    </p>
+                    <footer class="border-top pt-2 mt-3">
+                      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <small class="text-muted">
+                          Curtidas: <strong id="curtidas-{{ post.id }}">{{ post.total_curtidas }}</strong> •
+                          Comentários: <strong id="comentarios-count-{{ post.id }}">{{ post.total_comentarios }}</strong> •
+                          Compartilhamentos: <strong id="compartilhamentos-{{ post.id }}">{{ post.total_compartilhamentos }}</strong>
+                        </small>
 
-                    <div>
-                      <button type="button" onclick="curtirPost('{{ post.id }}')">Curtir</button>
-                      <button type="button" class="secundario" onclick="compartilharPost('{{ post.id }}')">Compartilhar</button>
-                      <button type="button" class="secundario" onclick="carregarComentarios('{{ post.id }}')">Ver comentários</button>
-                    </div>
+                        <div class="btn-group btn-group-sm" role="group">
+                          <button type="button" class="btn btn-outline-primary" onclick="curtirPost('{{ post.id }}')">Curtir</button>
+                          <button type="button" class="btn btn-outline-secondary" onclick="compartilharPost('{{ post.id }}')">Compartilhar</button>
+                          <button type="button" class="btn btn-outline-secondary" onclick="carregarComentarios('{{ post.id }}')">Ver comentários</button>
+                        </div>
+                      </div>
 
-                    <form onsubmit="enviarComentario(event, '{{ post.id }}')">
-                      <input id="input-comentario-{{ post.id }}" placeholder="Escreva um comentário..." required>
-                      <button type="submit">Comentar</button>
-                    </form>
+                      <form class="input-group input-group-sm" onsubmit="enviarComentario(event, '{{ post.id }}')">
+                        <input id="input-comentario-{{ post.id }}" class="form-control" placeholder="Escreva um comentário..." required>
+                        <button type="submit" class="btn btn-primary">Comentar</button>
+                      </form>
 
-                    <ul id="lista-comentarios-{{ post.id }}" hidden></ul>
-                  </footer>
+                      <ul id="lista-comentarios-{{ post.id }}" class="list-group list-group-flush mt-2 small" hidden></ul>
+                    </footer>
+                  </div>
                 </article>
               </li>
+
               {% if post.eh_anuncio and loop.index == 4 and sugestoes_amigos %}
-                <li>
-                  <section>
-                    <h3>Pessoas que talvez você conheça</h3>
-                    <ul>
+                <li class="mb-3">
+                  <section class="card shadow-sm border-info-subtle bg-white">
+                    <div class="card-header bg-info-subtle text-info-emphasis fw-bold">
+                      Pessoas que talvez você conheça
+                    </div>
+                    <ul class="list-group list-group-flush">
                       {% for sug in sugestoes_amigos %}
-                        <li>
-                          <a href="{{ url_for('pages.perfil', username=sug.nome_usuario) }}">
-                            <strong>{{ sug.nome }}</strong> (@{{ sug.nome_usuario }})
-                          </a>
-                          <small>• {{ sug.em_comum }} amigo(s) em comum</small>
-                          <button type="button" onclick="seguirSugestao('{{ sug.nome_usuario }}', this)">
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                          <div>
+                            <a href="{{ url_for('pages.perfil', username=sug.nome_usuario) }}" class="fw-semibold text-decoration-none">
+                              {{ sug.nome }}
+                            </a>
+                            <small class="text-muted">(@{{ sug.nome_usuario }}) • {{ sug.em_comum }} amigo(s) em comum</small>
+                          </div>
+                          <button type="button" class="btn btn-sm btn-outline-primary" onclick="seguirSugestao('{{ sug.nome_usuario }}', this)">
                             Seguir
                           </button>
                         </li>
@@ -170,12 +226,13 @@
               {% endif %}
             {% endfor %}
           </ul>
+
           {% if tem_mais %}
-            <div>
+            <div class="d-grid">
               <button
                 type="button"
                 id="btn-carregar-mais"
-                class="secundario"
+                class="btn btn-outline-secondary"
                 data-offset="5"
                 onclick="carregarMaisPosts()"
               >
@@ -184,7 +241,9 @@
             </div>
           {% endif %}
         {% else %}
-          <p>Nenhuma publicação encontrada ainda. Siga outros usuários ou crie a primeira!</p>
+          <div class="alert alert-info">
+            Nenhuma publicação encontrada ainda. Siga outros usuários ou crie a primeira!
+          </div>
         {% endif %}
       </section>
     </div>

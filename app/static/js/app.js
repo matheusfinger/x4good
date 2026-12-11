@@ -649,87 +649,100 @@ async function removerDispositivo(deviceId) {
 // ---------- Paginação do Feed (Carregar 5 por vez com anúncios intercalados) ----------
 
 function renderizarItemFeed(post) {
-  const anuncioTag = post.eh_anuncio ? ` <span><strong>[Patrocinado]</strong></span>` : "";
-  const comunidadeTag = post.comunidade ? ` <span>em <em>${post.comunidade}</em></span>` : "";
-  const topicoTag = post.topico ? ` <span>• Tópico: <strong>${post.topico}</strong></span>` : "";
+  const anuncioTag = post.eh_anuncio
+    ? ` <span class="badge bg-warning text-dark ms-1">Patrocinado</span>`
+    : "";
+  const comunidadeTag = post.comunidade
+    ? `<div class="small text-muted">em ${post.comunidade}</div>`
+    : "";
 
-  let localTag = "";
+  let localHtml = "";
   if (post.local_nome) {
     const cidadeTxt = post.local_cidade ? ` (${post.local_cidade})` : "";
     if (post.local_lat != null && post.local_lon != null) {
-      localTag = ` <span>• 📍 <a href="https://www.google.com/maps/search/?api=1&query=${post.local_lat},${post.local_lon}" target="_blank">${post.local_nome}${cidadeTxt}</a></span>`;
+      localHtml = `<div>📍 <a href="https://www.google.com/maps/search/?api=1&query=${post.local_lat},${post.local_lon}" target="_blank" class="text-decoration-none">${post.local_nome}${cidadeTxt}</a></div>`;
     } else {
-      localTag = ` <span>• 📍 ${post.local_nome}${cidadeTxt}</span>`;
+      localHtml = `<div>📍 ${post.local_nome}${cidadeTxt}</div>`;
     }
   }
 
-  const tituloAnuncio = post.titulo_anuncio ? `<h3>${post.titulo_anuncio}</h3>` : "";
+  const topicoPrefixo = post.topico ? `<strong>${post.topico}</strong> - ` : "";
+  const tituloAnuncio = post.titulo_anuncio ? `<h3 class="h5 fw-bold">${post.titulo_anuncio}</h3>` : "";
   const linkDestino = post.url_destino
-    ? `<p><a href="${post.url_destino}" target="_blank">Saiba mais</a></p>`
+    ? `<p><a href="${post.url_destino}" target="_blank" class="btn btn-sm btn-outline-primary">Saiba mais</a></p>`
     : "";
 
   const midiasHtml =
     post.midias && post.midias.length
-      ? `<div>${post.midias
+      ? `<div class="mb-3 d-flex flex-wrap gap-2">${post.midias
           .map((m) =>
             m.tipo === "mp4"
-              ? `<video src="${m.url}" controls width="320"></video>`
-              : `<img src="${m.url}" alt="Mídia da publicação" width="320">`
+              ? `<video src="${m.url}" controls class="rounded border" style="max-width: 100%; max-height: 360px;"></video>`
+              : `<img src="${m.url}" alt="Mídia da publicação" class="img-fluid rounded border" style="max-height: 360px;">`
           )
           .join("")}</div>`
       : "";
 
   const hashtagsHtml =
     post.hashtags && post.hashtags.length
-      ? `<p>${post.hashtags.map((t) => `<span>#${t}</span>`).join(" ")}</p>`
+      ? `<div class="mb-2">${post.hashtags
+          .map((t) => `<span class="badge bg-light text-primary border me-1">#${t}</span>`)
+          .join("")}</div>`
       : "";
 
   const marcadosHtml =
     post.marcados && post.marcados.length
-      ? `<p><small>Marcados: ${post.marcados.map((m) => `@${m}`).join(" ")}</small></p>`
+      ? `<p class="small text-muted mb-2">Marcados: ${post.marcados
+          .map((m) => `<span class="fw-semibold">@${m}</span>`)
+          .join(" ")}</p>`
       : "";
 
   return `
-    <li>
-      <article data-post-id="${post.id}">
-        <header>
-          <a href="/perfil/${encodeURIComponent(post.autor)}"><strong>@${post.autor}</strong></a>
-          ${anuncioTag}
-          ${comunidadeTag}
-          ${topicoTag}
-          ${localTag}
-          <small>(${formatarDataBr(post.data_criacao, true)})</small>
-        </header>
+    <li class="mb-3">
+      <article class="card shadow-sm ${post.eh_anuncio ? "border-warning" : ""}" data-post-id="${post.id}">
+        <div class="card-body">
+          <header class="d-flex justify-content-between align-items-start gap-3 bg-transparent border-0 p-0 mb-3">
+            <div>
+              <a href="/perfil/${encodeURIComponent(post.autor)}" class="fw-bold text-decoration-none">@${post.autor}</a>
+              ${anuncioTag}
+              ${comunidadeTag}
+            </div>
+            <div class="text-end small text-muted">
+              ${localHtml}
+              <div>${topicoPrefixo}<span>${formatarDataBr(post.data_criacao, true)}</span></div>
+            </div>
+          </header>
 
-        ${tituloAnuncio}
-        <p>${post.conteudo}</p>
-        ${linkDestino}
-        ${midiasHtml}
-        ${hashtagsHtml}
-        ${marcadosHtml}
+          ${tituloAnuncio}
+          <p class="card-text">${post.conteudo}</p>
+          ${linkDestino}
+          ${midiasHtml}
+          ${hashtagsHtml}
+          ${marcadosHtml}
 
-        <footer>
-          <p>
-            <small>
-              Curtidas: <span id="curtidas-${post.id}">${post.total_curtidas}</span> |
-              Comentários: <span id="comentarios-count-${post.id}">${post.total_comentarios}</span> |
-              Compartilhamentos: <span id="compartilhamentos-${post.id}">${post.total_compartilhamentos}</span>
-            </small>
-          </p>
+          <footer class="border-top pt-2 mt-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+              <small class="text-muted">
+                Curtidas: <strong id="curtidas-${post.id}">${post.total_curtidas}</strong> •
+                Comentários: <strong id="comentarios-count-${post.id}">${post.total_comentarios}</strong> •
+                Compartilhamentos: <strong id="compartilhamentos-${post.id}">${post.total_compartilhamentos}</strong>
+              </small>
 
-          <div>
-            <button type="button" onclick="curtirPost('${post.id}')">Curtir</button>
-            <button type="button" class="secundario" onclick="compartilharPost('${post.id}')">Compartilhar</button>
-            <button type="button" class="secundario" onclick="carregarComentarios('${post.id}')">Ver comentários</button>
-          </div>
+              <div class="btn-group btn-group-sm" role="group">
+                <button type="button" class="btn btn-outline-primary" onclick="curtirPost('${post.id}')">Curtir</button>
+                <button type="button" class="btn btn-outline-secondary" onclick="compartilharPost('${post.id}')">Compartilhar</button>
+                <button type="button" class="btn btn-outline-secondary" onclick="carregarComentarios('${post.id}')">Ver comentários</button>
+              </div>
+            </div>
 
-          <form onsubmit="enviarComentario(event, '${post.id}')">
-            <input id="input-comentario-${post.id}" placeholder="Escreva um comentário..." required>
-            <button type="submit">Comentar</button>
-          </form>
+            <form class="input-group input-group-sm" onsubmit="enviarComentario(event, '${post.id}')">
+              <input id="input-comentario-${post.id}" class="form-control" placeholder="Escreva um comentário..." required>
+              <button type="submit" class="btn btn-primary">Comentar</button>
+            </form>
 
-          <ul id="lista-comentarios-${post.id}" hidden></ul>
-        </footer>
+            <ul id="lista-comentarios-${post.id}" class="list-group list-group-flush mt-2 small" hidden></ul>
+          </footer>
+        </div>
       </article>
     </li>`;
 }
