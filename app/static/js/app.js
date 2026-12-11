@@ -215,8 +215,8 @@ if (formEditarPerfil) {
     });
 
     if (ok) {
-      const destino = usuarioNovo || USUARIO_ATUAL;
-      window.location.href = `/perfil/${encodeURIComponent(destino)}`;
+      const usuarioDestino = dados.usuario?.username || novoUsuario || USUARIO_ATUAL;
+      window.location.href = `/perfil/${encodeURIComponent(usuarioDestino)}`;
     } else {
       mostrarMensagem(dados.erro || "Erro ao atualizar perfil.", false);
     }

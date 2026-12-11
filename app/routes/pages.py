@@ -157,23 +157,46 @@ def perfil(username):
             relacao = res_rel[0]
 
     posts = db.query("""
+        MATCH (eu:User {username: $eu})
         MATCH (u:User {username: $username})-[:PUBLICOU]->(p:Post)
+        WHERE (p.visibilidade <> "privado" OR u.username = $eu)
         OPTIONAL MATCH (p)-[:NA_COMUNIDADE]->(c:Community)
         OPTIONAL MATCH (p)-[:TEM_TOPICO]->(t:Topic)
         OPTIONAL MATCH (p)-[:TEM_HASHTAG]->(h:Hashtag)
+        OPTIONAL MATCH (p)-[rm:TEM_MIDIA]->(m:Media)
+        OPTIONAL MATCH (p)-[:EM_LOCAL]->(loc:Location)
+        OPTIONAL MATCH (marc:User)-[:MARCADO_EM]->(p)
         OPTIONAL MATCH (cm:Comment)-[:EM_POST]->(p)
         OPTIONAL MATCH (:User)-[cu:CURTIU]->(p)
         OPTIONAL MATCH (:User)-[comp:COMPARTILHOU]->(p)
-        WITH p, c, t,
+        WITH u, p, c, t, loc,
              collect(DISTINCT h.nome) AS hashtags,
+             collect(DISTINCT marc.username) AS marcados,
+             collect(DISTINCT {id: m.id, url: m.url, tipo: m.tipo, ordem: rm.ordem}) AS midias,
              count(DISTINCT cm) AS total_comentarios,
              count(DISTINCT cu) AS total_curtidas,
              count(DISTINCT comp) AS total_compartilhamentos
-        RETURN p.id AS id, p.conteudo AS conteudo, toString(p.data_criacao) AS data_criacao,
-               c.nome AS comunidade, t.nome AS topico,
-               hashtags, total_comentarios, total_curtidas, total_compartilhamentos
+        RETURN p.id AS id,
+               p.conteudo AS conteudo,
+               toString(p.data_criacao) AS data_criacao,
+               u.username AS autor,
+               c.nome AS comunidade,
+               t.nome AS topico,
+               loc.nome AS local_nome,
+               loc.cidade AS local_cidade,
+               loc.latitude AS local_lat,
+               loc.longitude AS local_lon,
+               hashtags,
+               marcados,
+               [m IN midias WHERE m.id IS NOT NULL] AS midias,
+               total_comentarios,
+               total_curtidas,
+               total_compartilhamentos,
+               "Advertisement" IN labels(p) AS eh_anuncio,
+               p.titulo AS titulo_anuncio,
+               p.url_destino AS url_destino
         ORDER BY data_criacao DESC
-    """, {"username": username})
+    """, {"username": username, "eu": usuario_logado})
 
     dispositivos = []
     dispositivo_atual_id = request.cookies.get("device_id") or ""
@@ -763,4 +786,24 @@ def buscar_feed_paginado(usuario_logado, offset=0, limit=5):
 
     return feed_final, tem_mais
 
+@pages_bp.route("/perfil/editar", methods=["GET"])
+@login_obrigatorio
+def editar_perfil():
+    usuario_logado = session["usuario"]["username"]
+    dados = db.query("""
+        MATCH (u:User {username: $username})
+        RETURN u.id AS id,
+               u.username AS username,
+               u.name AS name,
+               u.bio AS bio
+    """, {"username": usuario_logado})
 
+    if not dados:
+        flash("Usuário não encontrado.", "erro")
+        return redirect(url_for("pages.dashboard"))
+
+    return render_template(
+        "alterar_perfil.html",
+        usuario=session["usuario"],
+        perfil=dados[0],
+    )

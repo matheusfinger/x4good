@@ -3,137 +3,256 @@
 {% block title %}@{{ perfil.username }} — X4Good{% endblock %}
 
 {% block content %}
-  <!-- Cabeçalho e Estatísticas do Perfil -->
-  <section>
-    <h2>{{ perfil.name }} <small>(@{{ perfil.username }})</small></h2>
-    <p><small>Membro desde {{ perfil.criado_em | data_br }}</small></p>
-    <p>
-      <strong>{{ perfil.total_seguidores }}</strong> seguidores |
-      <strong>{{ perfil.total_seguindo }}</strong> seguindo |
-      <strong>{{ perfil.total_amigos }}</strong> amigos
-    </p>
+  <div class="row g-4">
+    <!-- Coluna Esquerda: Informações do Perfil + Dispositivos -->
+    <aside class="col-lg-4">
+      <div class="sticky-top" style="top: 5rem;">
+        <!-- Card de Informações do Perfil -->
+        <section class="card shadow-sm mb-3">
+          <div class="card-body">
+            <h2 class="h5 fw-bold mb-0">{{ perfil.name }}</h2>
+            <p class="text-muted mb-2">@{{ perfil.username }}</p>
 
-    <!-- Ações caso seja o perfil de OUTRO usuário -->
-    {% if not eh_proprio_perfil %}
-      <div>
-        {% if relacao.segue %}
-          <button type="button" class="secundario" onclick="acaoUsuario('{{ perfil.username }}', 'deixar-de-seguir')">
-            Deixar de seguir
-          </button>
-        {% else %}
-          <button type="button" onclick="acaoUsuario('{{ perfil.username }}', 'seguir')">
-            Seguir
-          </button>
-        {% endif %}
+            {% if perfil.bio %}
+              <p class="small mb-2">{{ perfil.bio }}</p>
+            {% endif %}
 
-        <input id="motivo-acao" placeholder="Motivo para silenciar ou bloquear (opcional)">
-        <button type="button" class="secundario" onclick="acaoUsuario('{{ perfil.username }}', 'mutar')">
-          {{ "Silenciado" if relacao.silenciou else "Silenciar" }}
-        </button>
-        <button type="button" class="perigo" onclick="acaoUsuario('{{ perfil.username }}', 'bloquear')">
-          {{ "Bloqueado" if relacao.bloqueou else "Bloquear" }}
-        </button>
-      </div>
-    {% endif %}
-  </section>
+            <p class="small text-muted mb-3">
+              Membro desde {{ perfil.criado_em | data_br }}
+            </p>
 
-  <!-- Seções exclusivas quando você está no SEU próprio perfil -->
-  {% if eh_proprio_perfil %}
-    <section>
-      <h2>Editar meu perfil</h2>
-      <form id="form-editar-perfil">
-        <label for="editar-nome">Novo nome de exibição</label>
-        <input id="editar-nome" placeholder="Deixe vazio para manter ({{ perfil.name }})">
+            <!-- Estatísticas -->
+            <div class="d-flex justify-content-between text-center border-top border-bottom py-2 mb-3">
+              <div>
+                <div class="fw-bold">{{ perfil.total_seguidores }}</div>
+                <small class="text-muted">Seguidores</small>
+              </div>
+              <div>
+                <div class="fw-bold">{{ perfil.total_seguindo }}</div>
+                <small class="text-muted">Seguindo</small>
+              </div>
+              <div>
+                <div class="fw-bold">{{ perfil.total_amigos }}</div>
+                <small class="text-muted">Amigos</small>
+              </div>
+            </div>
 
-        <label for="editar-usuario">Novo nome de usuário</label>
-        <input id="editar-usuario" placeholder="Deixe vazio para manter (@{{ perfil.username }})">
-
-        <button type="submit">Salvar alterações</button>
-      </form>
-    </section>
-
-    <section>
-      <h2>Meus Dispositivos</h2>
-      {% if dispositivos %}
-        <ul>
-          {% for d in dispositivos %}
-            <li>
-              <strong>{{ d.nome }}</strong>
-              <span>({{ "Celular/Tablet" if d.tipo == "mobile" else "Computador" }})</span>
-              {% if d.id == dispositivo_atual_id %}
-                <span><strong>[Este dispositivo]</strong></span>
-              {% endif %}
-              <br>
-              <small>
-                Primeiro acesso: {{ d.primeiro_acesso | data_br(True) }} |
-                Último acesso: {{ d.ultimo_acesso | data_br(True) }} |
-                Acessos: {{ d.total_acessos }}
-              </small>
-              <br>
-              <button type="button" class="secundario" onclick="removerDispositivo('{{ d.id }}')">
-                Desconectar dispositivo
-              </button>
-            </li>
-          {% endfor %}
-        </ul>
-      {% else %}
-        <p>Nenhum dispositivo registrado ainda.</p>
-      {% endif %}
-    </section>
-  {% endif %}
-
-  <!-- Publicações do Usuário -->
-  <section>
-    <h2>Publicações de @{{ perfil.username }}</h2>
-
-    {% if posts %}
-      <ul>
-        {% for post in posts %}
-          <li>
-            <article>
-              <header>
-                {% if post.comunidade %}
-                  <span>em <em>{{ post.comunidade }}</em></span>
+            <!-- Ações do Próprio Perfil -->
+            {% if eh_proprio_perfil %}
+              <div class="d-grid">
+                <a href="{{ url_for('pages.editar_perfil') }}" class="btn btn-outline-primary btn-sm">
+                  Alterar perfil
+                </a>
+              </div>
+            {% else %}
+              <!-- Ações para Perfil de Outro Usuário -->
+              <div class="d-grid gap-2">
+                {% if relacao.segue %}
+                  <button type="button" class="btn btn-outline-secondary btn-sm" onclick="acaoUsuario('{{ perfil.username }}', 'deixar-de-seguir')">
+                    Deixar de seguir
+                  </button>
+                {% else %}
+                  <button type="button" class="btn btn-primary btn-sm" onclick="acaoUsuario('{{ perfil.username }}', 'seguir')">
+                    Seguir
+                  </button>
                 {% endif %}
-                {% if post.topico %}
-                  <span>• Tópico: <strong>{{ post.topico }}</strong></span>
-                {% endif %}
-                <small>({{ post.data_criacao | data_br(True) }})</small>
-              </header>
 
-              <p>{{ post.conteudo }}</p>
+                <input
+                  id="motivo-acao"
+                  class="form-control form-control-sm mt-1"
+                  placeholder="Motivo para silenciar ou bloquear (opcional)"
+                >
 
-              {% if post.hashtags %}
-                <p>
-                  {% for tag in post.hashtags %}
-                    <span>#{{ tag }}</span>
-                  {% endfor %}
-                </p>
-              {% endif %}
-
-              <footer>
-                <small>
-                  Curtidas: <span id="curtidas-{{ post.id }}">{{ post.total_curtidas }}</span> |
-                  Comentários: <span id="comentarios-count-{{ post.id }}">{{ post.total_comentarios }}</span> |
-                  Compartilhamentos: <span id="compartilhamentos-{{ post.id }}">{{ post.total_compartilhamentos }}</span>
-                </small>
-                <div>
-                  <button type="button" onclick="curtirPost('{{ post.id }}')">Curtir</button>
-                  <button type="button" class="secundario" onclick="compartilharPost('{{ post.id }}')">Compartilhar</button>
-                  <button type="button" class="secundario" onclick="carregarComentarios('{{ post.id }}')">Ver comentários</button>
+                <div class="btn-group btn-group-sm" role="group">
+                  <button type="button" class="btn btn-outline-secondary" onclick="acaoUsuario('{{ perfil.username }}', 'mutar')">
+                    {{ "Silenciado" if relacao.silenciou else "Silenciar" }}
+                  </button>
+                  <button type="button" class="btn btn-outline-danger" onclick="acaoUsuario('{{ perfil.username }}', 'bloquear')">
+                    {{ "Bloqueado" if relacao.bloqueou else "Bloquear" }}
+                  </button>
                 </div>
-                <form onsubmit="enviarComentario(event, '{{ post.id }}')">
-                  <input id="input-comentario-{{ post.id }}" placeholder="Escreva um comentário..." required>
-                  <button type="submit">Comentar</button>
-                </form>
-                <ul id="lista-comentarios-{{ post.id }}" hidden></ul>
-              </footer>
-            </article>
-          </li>
-        {% endfor %}
-      </ul>
-    {% else %}
-      <p>Nenhuma publicação ainda.</p>
-    {% endif %}
-  </section>
+              </div>
+            {% endif %}
+          </div>
+        </section>
+
+        <!-- Card de Dispositivos Conectados (apenas no próprio perfil) -->
+        {% if eh_proprio_perfil %}
+          <section class="card shadow-sm">
+            <div class="card-header bg-white py-2">
+              <h2 class="h6 mb-0 fw-bold">Dispositivos Conectados</h2>
+            </div>
+
+            <div class="card-body">
+              {% if dispositivos %}
+                <ul class="list-group list-group-flush">
+                  {% for d in dispositivos %}
+                    <li class="list-group-item px-0 py-2">
+                      <div class="d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                          <span class="fw-semibold small">{{ d.nome }}</span>
+                          <span class="badge bg-light text-dark border ms-1">
+                            {{ "Celular/Tablet" if d.tipo == "mobile" else "Computador" }}
+                          </span>
+                          {% if d.id == dispositivo_atual_id %}
+                            <span class="badge bg-success-subtle text-success-emphasis d-inline-block mt-1">
+                              Este dispositivo
+                            </span>
+                          {% endif %}
+                        </div>
+
+                        <button
+                          type="button"
+                          class="btn btn-outline-danger btn-sm py-0 px-2"
+                          onclick="removerDispositivo('{{ d.id }}')"
+                          title="Desconectar dispositivo"
+                        >
+                          Sair
+                        </button>
+                      </div>
+
+                      <small class="text-muted d-block mt-1" style="font-size: 0.78rem;">
+                        Último acesso: {{ d.ultimo_acesso | data_br(True) }} • {{ d.total_acessos }} acesso(s)
+                      </small>
+                    </li>
+                  {% endfor %}
+                </ul>
+              {% else %}
+                <p class="small text-muted mb-0">Nenhum dispositivo registrado ainda.</p>
+              {% endif %}
+            </div>
+          </section>
+        {% endif %}
+      </div>
+    </aside>
+
+    <!-- Coluna Direita: Publicações no formato do Dashboard -->
+    <div class="col-lg-8">
+      <section>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h5 mb-0 fw-bold">Publicações de @{{ perfil.username }}</h2>
+          {% if eh_proprio_perfil %}
+            <a href="{{ url_for('pages.novo_post') }}" class="btn btn-primary btn-sm">+ Nova Publicação</a>
+          {% endif %}
+        </div>
+
+        {% if posts %}
+          <ul id="lista-posts" class="list-unstyled">
+            {% for post in posts %}
+              <li class="mb-3">
+                <article class="card shadow-sm {{ 'border-warning' if post.eh_anuncio else '' }}" data-post-id="{{ post.id }}">
+                  <div class="card-body">
+                    <header class="d-flex justify-content-between align-items-start gap-3 bg-transparent border-0 p-0 mb-3">
+                      <!-- Esquerda: Autor e comunidade -->
+                      <div>
+                        <a href="{{ url_for('pages.perfil', username=post.autor) }}" class="fw-bold text-decoration-none">
+                          @{{ post.autor }}
+                        </a>
+                        {% if post.eh_anuncio %}
+                          <span class="badge bg-warning text-dark ms-1">Patrocinado</span>
+                        {% endif %}
+                        {% if post.comunidade %}
+                          <div class="small text-muted">em {{ post.comunidade }}</div>
+                        {% endif %}
+                      </div>
+
+                      <!-- Direita: Localização + Tópico - Data/Hora -->
+                      <div class="text-end small text-muted">
+                        {% if post.local_nome %}
+                          <div>
+                            📍
+                            {% if post.local_lat is not none and post.local_lon is not none %}
+                              <a href="https://www.google.com/maps/search/?api=1&query={{ post.local_lat }},{{ post.local_lon }}" target="_blank" class="text-decoration-none">
+                                {{ post.local_nome }}{% if post.local_cidade %} ({{ post.local_cidade }}){% endif %}
+                              </a>
+                            {% else %}
+                              {{ post.local_nome }}{% if post.local_cidade %} ({{ post.local_cidade }}){% endif %}
+                            {% endif %}
+                          </div>
+                        {% endif %}
+
+                        <div>
+                          {% if post.topico %}
+                            <strong>{{ post.topico }}</strong> -
+                          {% endif %}
+                          <span>{{ post.data_criacao | data_br(True) }}</span>
+                        </div>
+                      </div>
+                    </header>
+
+                    {% if post.titulo_anuncio %}
+                      <h3 class="h5 fw-bold">{{ post.titulo_anuncio }}</h3>
+                    {% endif %}
+
+                    <p class="card-text">{{ post.conteudo }}</p>
+
+                    {% if post.url_destino %}
+                      <p>
+                        <a href="{{ post.url_destino }}" target="_blank" class="btn btn-sm btn-outline-primary">Saiba mais</a>
+                      </p>
+                    {% endif %}
+
+                    {% if post.midias %}
+                      <div class="mb-3 d-flex flex-wrap gap-2">
+                        {% for midia in post.midias %}
+                          {% if midia.tipo == "mp4" %}
+                            <video src="{{ midia.url }}" controls class="rounded border" style="max-width: 100%; max-height: 360px;"></video>
+                          {% else %}
+                            <img src="{{ midia.url }}" alt="Mídia da publicação" class="img-fluid rounded border" style="max-height: 360px;">
+                          {% endif %}
+                        {% endfor %}
+                      </div>
+                    {% endif %}
+
+                    {% if post.hashtags %}
+                      <div class="mb-2">
+                        {% for tag in post.hashtags %}
+                          <span class="badge bg-light text-primary border me-1">#{{ tag }}</span>
+                        {% endfor %}
+                      </div>
+                    {% endif %}
+
+                    {% if post.marcados %}
+                      <p class="small text-muted mb-2">
+                        Marcados: {% for m in post.marcados %}<span class="fw-semibold">@{{ m }}</span> {% endfor %}
+                      </p>
+                    {% endif %}
+
+                    <footer class="border-top pt-2 mt-3">
+                      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <small class="text-muted">
+                          Curtidas: <strong id="curtidas-{{ post.id }}">{{ post.total_curtidas }}</strong> •
+                          Comentários: <strong id="comentarios-count-{{ post.id }}">{{ post.total_comentarios }}</strong> •
+                          Compartilhamentos: <strong id="compartilhamentos-{{ post.id }}">{{ post.total_compartilhamentos }}</strong>
+                        </small>
+
+                        <div class="btn-group btn-group-sm" role="group">
+                          <button type="button" class="btn btn-outline-primary" onclick="curtirPost('{{ post.id }}')">Curtir</button>
+                          <button type="button" class="btn btn-outline-secondary" onclick="compartilharPost('{{ post.id }}')">Compartilhar</button>
+                          <button type="button" class="btn btn-outline-secondary" onclick="carregarComentarios('{{ post.id }}')">Ver comentários</button>
+                        </div>
+                      </div>
+
+                      <form class="input-group input-group-sm" onsubmit="enviarComentario(event, '{{ post.id }}')">
+                        <input id="input-comentario-{{ post.id }}" class="form-control" placeholder="Escreva um comentário..." required>
+                        <button type="submit" class="btn btn-primary">Comentar</button>
+                      </form>
+
+                      <ul id="lista-comentarios-{{ post.id }}" class="list-group list-group-flush mt-2 small" hidden></ul>
+                    </footer>
+                  </div>
+                </article>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <div class="card shadow-sm">
+            <div class="card-body text-muted">
+              Nenhuma publicação ainda.
+            </div>
+          </div>
+        {% endif %}
+      </section>
+    </div>
+  </div>
 {% endblock %}
