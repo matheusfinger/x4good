@@ -111,10 +111,9 @@ def compartilhar_post(post_id):
 
     resultado = db.query("""
         MATCH (u:User {username: $nome_usuario}), (p:Post {id: $post_id})
-        CREATE (u)-[r:COMPARTILHOU {
-            data_hora: datetime(),
-            comentario_adicional: $comentario_adicional
-        }]->(p)
+        MERGE (u)-[r:COMPARTILHOU]->(p)
+        ON CREATE SET r.data_hora = datetime(),
+                      r.comentario_adicional = $comentario_adicional
         RETURN p.id AS post_id, toString(r.data_hora) AS data_hora
     """, {
         "nome_usuario": nome_usuario,
@@ -126,6 +125,25 @@ def compartilhar_post(post_id):
         return {"erro": "Usuário ou publicação não encontrados"}, 400
 
     return {"mensagem": "Publicação compartilhada", "detalhes": resultado[0]}, 201
+
+
+@interacoes_bp.route("/<post_id>/compartilhar", methods=["DELETE"])
+def descompartilhar_post(post_id):
+    dados = request.get_json(silent=True) or {}
+    nome_usuario = (dados.get("nome_usuario") or "").strip()
+
+    if not nome_usuario:
+        return {"erro": "Nome de usuário é obrigatório"}, 400
+
+    resultado = db.query("""
+        MATCH (u:User {username: $nome_usuario})-[r:COMPARTILHOU]->(p:Post {id: $post_id})
+        DELETE r
+        RETURN count(r) AS removidos
+    """, {"nome_usuario": nome_usuario, "post_id": post_id})
+
+    if resultado and resultado[0]["removidos"] > 0:
+        return {"mensagem": "Compartilhamento desfeito"}
+    return {"erro": "Você ainda não compartilhou esta publicação"}, 400
 
 
 # --- 4. MARCAÇÃO DE USUÁRIOS ---

@@ -172,9 +172,9 @@ def perfil(username):
               AND NOT (autor)-[:BLOQUEOU]->(eu)
             RETURN p, autor, perfil_u.username AS compartilhado_por, comp.data_hora AS data_ordenacao
         }
-        WITH p, autor, compartilhado_por, data_ordenacao
+        WITH eu, p, autor, compartilhado_por, data_ordenacao
         ORDER BY data_ordenacao DESC
-        WITH p, autor,
+        WITH eu, p, autor,
              head([x IN collect(compartilhado_por) WHERE x IS NOT NULL]) AS compartilhado_por,
              max(data_ordenacao) AS data_ordenacao
         OPTIONAL MATCH (p)-[:NA_COMUNIDADE]->(c:Community)
@@ -186,7 +186,7 @@ def perfil(username):
         OPTIONAL MATCH (cm:Comment)-[:EM_POST]->(p)
         OPTIONAL MATCH (:User)-[cu:CURTIU]->(p)
         OPTIONAL MATCH (:User)-[comp_all:COMPARTILHOU]->(p)
-        WITH autor, p, c, t, loc, compartilhado_por, data_ordenacao,
+        WITH eu, autor, p, c, t, loc, compartilhado_por, data_ordenacao,
              collect(DISTINCT h.nome) AS hashtags,
              collect(DISTINCT marc.username) AS marcados,
              collect(DISTINCT {id: m.id, url: m.url, tipo: m.tipo, ordem: rm.ordem}) AS midias,
@@ -210,6 +210,7 @@ def perfil(username):
                total_comentarios,
                total_curtidas,
                total_compartilhamentos,
+               EXISTS((eu)-[:COMPARTILHOU]->(p)) AS eu_compartilhei,
                "Advertisement" IN labels(p) AS eh_anuncio,
                p.titulo AS titulo_anuncio,
                p.url_destino AS url_destino
@@ -590,7 +591,7 @@ def detalhe_comunidade(comunidade_id):
             OPTIONAL MATCH (:User)-[cu:CURTIU]->(p)
             OPTIONAL MATCH (:User)-[comp:COMPARTILHOU]->(p)
             OPTIONAL MATCH (p)-[:EM_LOCAL]->(loc:Location)
-            WITH u, p, t, loc,
+            WITH eu, u, p, t, loc,
                  collect(DISTINCT h.nome) AS hashtags,
                  collect(DISTINCT marc.username) AS marcados,
                  collect(DISTINCT {id: m.id, url: m.url, tipo: m.tipo, ordem: rm.ordem}) AS midias,
@@ -609,6 +610,7 @@ def detalhe_comunidade(comunidade_id):
                    total_curtidas,
                    total_compartilhamentos,
                    loc.nome AS local_nome, loc.cidade AS local_cidade, loc.latitude AS local_lat, loc.longitude AS local_lon,
+                   EXISTS((eu)-[:COMPARTILHOU]->(p)) AS eu_compartilhei,
                    "Advertisement" IN labels(p) AS eh_anuncio,
                    p.titulo AS titulo_anuncio,
                    p.url_destino AS url_destino
@@ -760,9 +762,9 @@ def buscar_feed_paginado(usuario_logado, offset=0, limit=5):
             WHERE c IS NULL OR coalesce(c.privada, false) = false OR (eu)-[:MEMBRO_DE]->(c)
             RETURN p, autor, sharer.username AS compartilhado_por, comp.data_hora AS data_ordenacao
         }
-        WITH p, autor, compartilhado_por, data_ordenacao
+        WITH eu, p, autor, compartilhado_por, data_ordenacao
         ORDER BY data_ordenacao DESC
-        WITH p, autor,
+        WITH eu, p, autor,
              head([x IN collect(compartilhado_por) WHERE x IS NOT NULL]) AS compartilhado_por,
              max(data_ordenacao) AS data_ordenacao
         OPTIONAL MATCH (p)-[:NA_COMUNIDADE]->(c:Community)
@@ -774,7 +776,7 @@ def buscar_feed_paginado(usuario_logado, offset=0, limit=5):
         OPTIONAL MATCH (cm:Comment)-[:EM_POST]->(p)
         OPTIONAL MATCH (:User)-[cu:CURTIU]->(p)
         OPTIONAL MATCH (:User)-[comp_all:COMPARTILHOU]->(p)
-        WITH autor, p, c, t, loc, compartilhado_por, data_ordenacao,
+        WITH eu, autor, p, c, t, loc, compartilhado_por, data_ordenacao,
              collect(DISTINCT h.nome) AS hashtags,
              collect(DISTINCT marc.username) AS marcados,
              collect(DISTINCT {id: m.id, url: m.url, tipo: m.tipo, ordem: rm.ordem}) AS midias,
@@ -798,6 +800,7 @@ def buscar_feed_paginado(usuario_logado, offset=0, limit=5):
                total_comentarios,
                total_curtidas,
                total_compartilhamentos,
+               EXISTS((eu)-[:COMPARTILHOU]->(p)) AS eu_compartilhei,
                false AS eh_anuncio,
                null AS titulo_anuncio,
                null AS url_destino
@@ -805,7 +808,7 @@ def buscar_feed_paginado(usuario_logado, offset=0, limit=5):
         SKIP $offset
         LIMIT $limit_mais_um
     """, {"eu": usuario_logado, "offset": offset, "limit_mais_um": limit + 1})
-
+    
     tem_mais = len(posts_organicos) > limit
     posts_pagina = posts_organicos[:limit]
 
@@ -822,7 +825,7 @@ def buscar_feed_paginado(usuario_logado, offset=0, limit=5):
           AND NOT (u)-[:BLOQUEOU]->(eu)
         OPTIONAL MATCH (eu)-[:CURTIU|PUBLICOU|VISUALIZOU]->(:Post)-[:TEM_TOPICO]->(t_int:Topic)
         WITH eu, u, ad, collect(DISTINCT toLower(t_int.nome)) AS meus_topicos
-        WITH u, ad,
+        WITH eu, u, ad,
              CASE
                WHEN ad.topico_alvo IS NOT NULL AND toLower(ad.topico_alvo) IN meus_topicos THEN 1
                ELSE 0
@@ -836,7 +839,7 @@ def buscar_feed_paginado(usuario_logado, offset=0, limit=5):
         OPTIONAL MATCH (cm:Comment)-[:EM_POST]->(ad)
         OPTIONAL MATCH (:User)-[cu:CURTIU]->(ad)
         OPTIONAL MATCH (:User)-[comp:COMPARTILHOU]->(ad)
-        WITH u, ad, c, t, loc, relevancia,
+        WITH eu, u, ad, c, t, loc, relevancia,
              collect(DISTINCT h.nome) AS hashtags,
              collect(DISTINCT marc.username) AS marcados,
              collect(DISTINCT {id: m.id, url: m.url, tipo: m.tipo, ordem: rm.ordem}) AS midias,
@@ -854,6 +857,7 @@ def buscar_feed_paginado(usuario_logado, offset=0, limit=5):
                loc.cidade AS local_cidade,
                loc.latitude AS local_lat,
                loc.longitude AS local_lon,
+               EXISTS((eu)-[:COMPARTILHOU]->(ad)) AS eu_compartilhei,
                hashtags,
                marcados,
                [m IN midias WHERE m.id IS NOT NULL] AS midias,

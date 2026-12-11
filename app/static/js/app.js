@@ -60,16 +60,34 @@ async function curtirPost(postId) {
   }
 }
 
-async function compartilharPost(postId) {
-  const { ok, dados } = await chamar("POST", `/posts/${postId}/compartilhar`, {
+async function alternarCompartilhamento(postId, botao) {
+  const jaCompartilhou = botao.dataset.compartilhado === "true";
+  const metodo = jaCompartilhou ? "DELETE" : "POST";
+
+  botao.disabled = true;
+  const { ok, dados } = await chamar(metodo, `/posts/${postId}/compartilhar`, {
     nome_usuario: USUARIO_ATUAL,
   });
-  if (ok) {
-    const span = $(`compartilhamentos-${postId}`);
-    if (span) span.textContent = Number(span.textContent) + 1;
-    mostrarMensagem(dados.mensagem || "Publicação compartilhada!", true);
+  botao.disabled = false;
+
+  if (!ok) {
+    mostrarMensagem(dados.erro || "Erro ao atualizar compartilhamento.", false);
+    return;
+  }
+
+  const span = $(`compartilhamentos-${postId}`);
+  const atual = span ? Number(span.textContent) : 0;
+
+  if (jaCompartilhou) {
+    botao.dataset.compartilhado = "false";
+    botao.textContent = "Compartilhar";
+    botao.classList.replace("btn-secondary", "btn-outline-secondary");
+    if (span) span.textContent = Math.max(0, atual - 1);
   } else {
-    mostrarMensagem(dados.erro || "Erro ao compartilhar.", false);
+    botao.dataset.compartilhado = "true";
+    botao.textContent = "Compartilhado";
+    botao.classList.replace("btn-outline-secondary", "btn-secondary");
+    if (span) span.textContent = atual + 1;
   }
 }
 
@@ -693,6 +711,10 @@ function renderizarItemFeed(post) {
     ? `<div class="small text-muted">em ${post.comunidade}</div>`
     : "";
 
+  const classeComp = post.eu_compartilhei ? "btn-secondary" : "btn-outline-secondary";
+  const textoComp = post.eu_compartilhei ? "Compartilhado" : "Compartilhar";
+  const flagComp = post.eu_compartilhei ? "true" : "false";
+
   const botoesAutorHtml =
   post.autor === USUARIO_ATUAL
     ? `<a href="/posts/${encodeURIComponent(post.id)}/editar" class="btn btn-outline-secondary">Editar</a>
@@ -780,7 +802,7 @@ function renderizarItemFeed(post) {
 
               <div class="btn-group btn-group-sm" role="group">
                 <button type="button" class="btn btn-outline-primary" onclick="curtirPost('${post.id}')">Curtir</button>
-                <button type="button" class="btn btn-outline-secondary" onclick="compartilharPost('${post.id}')">Compartilhar</button>
+                <button type="button" class="btn ${classeComp}" data-compartilhado="${flagComp}" onclick="alternarCompartilhamento('${post.id}', this)">${textoComp}</button>
                 <button type="button" class="btn btn-outline-secondary" onclick="carregarComentarios('${post.id}')">Ver comentários</button>
                 ${botoesAutorHtml}
               </div>
@@ -1188,5 +1210,18 @@ async function excluirEvento(eventoId) {
     window.location.href = "/eventos";
   } else {
     mostrarMensagem(dados.erro || "Erro ao excluir evento.", false);
+  }
+}
+
+async function descompartilharPost(postId) {
+  const { ok, dados } = await chamar("DELETE", `/posts/${postId}/compartilhar`, {
+    nome_usuario: USUARIO_ATUAL,
+  });
+  if (ok) {
+    const span = $(`compartilhamentos-${postId}`);
+    if (span) span.textContent = Math.max(0, Number(span.textContent) - 1);
+    mostrarMensagem(dados.mensagem || "Compartilhamento desfeito.", true);
+  } else {
+    mostrarMensagem(dados.erro || "Erro ao desfazer compartilhamento.", false);
   }
 }

@@ -202,7 +202,14 @@
 
                         <div class="btn-group btn-group-sm" role="group">
                           <button type="button" class="btn btn-outline-primary" onclick="curtirPost('{{ post.id }}')">Curtir</button>
-                          <button type="button" class="btn btn-outline-secondary" onclick="compartilharPost('{{ post.id }}')">Compartilhar</button>
+                          <button
+                            type="button"
+                            class="btn {{ 'btn-secondary' if post.eu_compartilhei else 'btn-outline-secondary' }}"
+                            data-compartilhado="{{ 'true' if post.eu_compartilhei else 'false' }}"
+                            onclick="alternarCompartilhamento('{{ post.id }}', this)"
+                          >
+                            {{ "Compartilhado" if post.eu_compartilhei else "Compartilhar" }}
+                          </button>
                           <button type="button" class="btn btn-outline-secondary" onclick="carregarComentarios('{{ post.id }}')">Ver comentários</button>
                           {% if post.autor == usuario.username %}
                             <a href="{{ url_for('pages.pagina_editar_post', post_id=post.id) }}" class="btn btn-outline-secondary">Editar</a>
