@@ -546,7 +546,8 @@ def detalhe_comunidade(comunidade_id):
                loc.nome AS local_nome,
                loc.cidade AS local_cidade,
                loc.latitude AS local_lat,
-               loc.longitude AS local_lon
+               loc.longitude AS local_lon,
+               EXISTS((eu)-[:MEMBRO_DE {papel: "admin"}]->(c)) AS sou_admin
     """, {"comunidade_id": comunidade_id, "eu": usuario_logado})
 
     if not dados:
@@ -570,7 +571,8 @@ def detalhe_comunidade(comunidade_id):
             OPTIONAL MATCH (cm:Comment)-[:EM_POST]->(p)
             OPTIONAL MATCH (:User)-[cu:CURTIU]->(p)
             OPTIONAL MATCH (:User)-[comp:COMPARTILHOU]->(p)
-            WITH u, p, t,
+            OPTIONAL MATCH (p)-[:EM_LOCAL]->(loc:Location)
+            WITH u, p, t, loc,
                  collect(DISTINCT h.nome) AS hashtags,
                  collect(DISTINCT marc.username) AS marcados,
                  collect(DISTINCT {id: m.id, url: m.url, tipo: m.tipo, ordem: rm.ordem}) AS midias,
@@ -588,6 +590,7 @@ def detalhe_comunidade(comunidade_id):
                    total_comentarios,
                    total_curtidas,
                    total_compartilhamentos,
+                   loc.nome AS local_nome, loc.cidade AS local_cidade, loc.latitude AS local_lat, loc.longitude AS local_lon,
                    "Advertisement" IN labels(p) AS eh_anuncio,
                    p.titulo AS titulo_anuncio,
                    p.url_destino AS url_destino
@@ -610,13 +613,14 @@ def detalhe_evento(evento_id):
 
     dados = db.query("""
         MATCH (criador:User)-[:CRIOU_EVENTO]->(e:Event {id: $evento_id})
-        OPTIONAL MATCH (e)-[:DA_COMUNIDADE]->(c:Community)
+        OPTIONAL MATCH (e)-[:NA_COMUNIDADE|DA_COMUNIDADE]->(c:Community)
         OPTIONAL MATCH (eu:User {username: $eu})-[meu_r:PARTICIPA_DE]->(e)
         OPTIONAL MATCH (conf:User)-[:PARTICIPA_DE {status: "confirmado"}]->(e)
         OPTIONAL MATCH (inter:User)-[:PARTICIPA_DE {status: "interessado"}]->(e)
         OPTIONAL MATCH (e)-[:OCORRE_EM]->(loc:Location)
         RETURN e.id AS id,
                e.nome AS nome,
+               e.descricao AS descricao,
                toString(e.data_evento) AS data_evento,
                toString(e.data_criacao) AS data_criacao,
                e.imagem_url AS imagem_url,
@@ -657,6 +661,51 @@ def detalhe_evento(evento_id):
         evento=dados[0],
         amigos_confirmados=amigos_confirmados,
         amigos_interessados=amigos_interessados,
+    )
+
+@pages_bp.route("/eventos/<evento_id>/editar", methods=["GET"])
+@login_obrigatorio
+def pagina_editar_evento(evento_id):
+    usuario_logado = session["usuario"]["username"]
+    dados = db.query("""
+        MATCH (u:User {username: $username})-[:CRIOU_EVENTO]->(e:Event {id: $evento_id})
+        OPTIONAL MATCH (e)-[:NA_COMUNIDADE|DA_COMUNIDADE]->(c:Community)
+        OPTIONAL MATCH (e)-[:OCORRE_EM]->(loc:Location)
+        RETURN e.id AS id,
+               e.nome AS nome,
+               e.descricao AS descricao,
+               toString(e.data_evento) AS data_evento,
+               e.link_transmissao AS link_transmissao,
+               e.link_calendario AS link_calendario,
+               e.imagem_url AS imagem_url,
+               c.id AS comunidade_id,
+               loc.nome AS local_nome,
+               loc.cidade AS local_cidade,
+               loc.latitude AS local_lat,
+               loc.longitude AS local_lon
+    """, {"username": usuario_logado, "evento_id": evento_id})
+
+    if not dados:
+        flash("Evento não encontrado ou você não tem permissão para editá-lo.", "erro")
+        return redirect(url_for("pages.eventos"))
+
+    evento = dados[0]
+    if evento.get("data_evento"):
+        evento["data_evento_input"] = str(evento["data_evento"])[:16]
+    else:
+        evento["data_evento_input"] = ""
+
+    comunidades = db.query("""
+        MATCH (c:Community)
+        RETURN c.id AS id, c.nome AS nome
+        ORDER BY c.nome ASC
+    """)
+
+    return render_template(
+        "editar_evento.html",
+        usuario=session["usuario"],
+        evento=evento,
+        comunidades=comunidades,
     )
 
 def buscar_feed_paginado(usuario_logado, offset=0, limit=5):
@@ -806,4 +855,57 @@ def editar_perfil():
         "alterar_perfil.html",
         usuario=session["usuario"],
         perfil=dados[0],
+    )
+
+@pages_bp.route("/posts/<post_id>/editar", methods=["GET"])
+@login_obrigatorio
+def pagina_editar_post(post_id):
+    usuario_logado = session["usuario"]["username"]
+    dados = db.query("""
+        MATCH (u:User {username: $username})-[:PUBLICOU]->(p:Post {id: $post_id})
+        OPTIONAL MATCH (p)-[:TEM_TOPICO]->(t:Topic)
+        OPTIONAL MATCH (p)-[:TEM_HASHTAG]->(h:Hashtag)
+        RETURN p.id AS id,
+               p.conteudo AS conteudo,
+               coalesce(p.visibilidade, "publico") AS visibilidade,
+               t.nome AS topico,
+               collect(DISTINCT h.nome) AS hashtags
+    """, {"username": usuario_logado, "post_id": post_id})
+
+    if not dados:
+        flash("Publicação não encontrada ou sem permissão para editar.", "erro")
+        return redirect(url_for("pages.dashboard"))
+
+    return render_template(
+        "editar_post.html",
+        usuario=session["usuario"],
+        post=dados[0],
+    )
+
+@pages_bp.route("/comunidades/<comunidade_id>/editar", methods=["GET"])
+@login_obrigatorio
+def pagina_editar_comunidade(comunidade_id):
+    usuario_logado = session["usuario"]["username"]
+    dados = db.query("""
+        MATCH (u:User {username: $username})-[:MEMBRO_DE {papel: "admin"}]->(c:Community {id: $comunidade_id})
+        OPTIONAL MATCH (c)-[:TEM_SEDE_EM]->(loc:Location)
+        RETURN c.id AS id,
+               c.nome AS nome,
+               c.descricao AS descricao,
+               c.icone_url AS icone_url,
+               coalesce(c.privada, false) AS privada,
+               loc.nome AS local_nome,
+               loc.cidade AS local_cidade,
+               loc.latitude AS local_lat,
+               loc.longitude AS local_lon
+    """, {"username": usuario_logado, "comunidade_id": comunidade_id})
+
+    if not dados:
+        flash("Comunidade não encontrada ou você não tem permissão para editá-la.", "erro")
+        return redirect(url_for("pages.comunidades"))
+
+    return render_template(
+        "editar_comunidade.html",
+        usuario=session["usuario"],
+        comunidade=dados[0],
     )

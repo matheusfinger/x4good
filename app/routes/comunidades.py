@@ -1,5 +1,5 @@
 import uuid
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, session
 from app.db import db
 from app.routes.locais import vincular_localizacao
 
@@ -150,3 +150,82 @@ def listar_posts_comunidade(comunidade_id):
     """, {"comunidade_id": comunidade_id})
 
     return jsonify(posts)
+
+@comunidades_bp.route("/<comunidade_id>", methods=["PUT"])
+def editar_comunidade(comunidade_id):
+    dados = request.get_json(silent=True) or {}
+    username = (dados.get("nome_usuario") or session.get("usuario", {}).get("username") or "").strip()
+    nome = (dados.get("nome") or "").strip()
+    descricao = (dados.get("descricao") or "").strip()
+    icone_url = (dados.get("icone_url") or "").strip()
+    privada = bool(dados.get("privada", False))
+    loc = dados.get("localizacao") or {}
+
+    if not username or not nome:
+        return jsonify({"erro": "Usuário e nome da comunidade são obrigatórios."}), 400
+
+    local_nome = (loc.get("nome") or "").strip()
+    local_cidade = (loc.get("cidade") or "").strip()
+    local_lat = loc.get("latitude")
+    local_lon = loc.get("longitude")
+
+    resultado = db.query("""
+        MATCH (u:User {username: $username})-[:MEMBRO_DE {papel: "admin"}]->(c:Community {id: $comunidade_id})
+        SET c.nome = $nome,
+            c.descricao = $descricao,
+            c.icone_url = CASE WHEN $icone_url <> "" THEN $icone_url ELSE null END,
+            c.privada = $privada,
+            c.editada_em = datetime()
+        WITH c
+        OPTIONAL MATCH (c)-[rl:TEM_SEDE_EM]->(:Location)
+        DELETE rl
+        WITH c
+        FOREACH (_ IN CASE WHEN $local_nome <> "" THEN [1] ELSE [] END |
+            MERGE (l:Location {nome: $local_nome, cidade: $local_cidade})
+            ON CREATE SET l.id = randomUUID(),
+                          l.latitude = $local_lat,
+                          l.longitude = $local_lon
+            ON MATCH SET l.latitude = coalesce($local_lat, l.latitude),
+                         l.longitude = coalesce($local_lon, l.longitude)
+            MERGE (c)-[:TEM_SEDE_EM]->(l)
+        )
+        RETURN c.id AS id
+    """, {
+        "username": username,
+        "comunidade_id": comunidade_id,
+        "nome": nome,
+        "descricao": descricao,
+        "icone_url": icone_url,
+        "privada": privada,
+        "local_nome": local_nome,
+        "local_cidade": local_cidade,
+        "local_lat": local_lat,
+        "local_lon": local_lon,
+    })
+
+    if not resultado:
+        return jsonify({"erro": "Comunidade não encontrada ou você não é administrador."}), 403
+
+    return jsonify({"mensagem": "Comunidade atualizada com sucesso.", "id": comunidade_id}), 200
+
+
+@comunidades_bp.route("/<comunidade_id>", methods=["DELETE"])
+def excluir_comunidade(comunidade_id):
+    dados = request.get_json(silent=True) or {}
+    username = (dados.get("nome_usuario") or session.get("usuario", {}).get("username") or "").strip()
+
+    if not username:
+        return jsonify({"erro": "Usuário não autenticado."}), 401
+
+    resultado = db.query("""
+        MATCH (u:User {username: $username})-[:MEMBRO_DE {papel: "admin"}]->(c:Community {id: $comunidade_id})
+        OPTIONAL MATCH (p:Post)-[:NA_COMUNIDADE]->(c)
+        OPTIONAL MATCH (cm:Comment)-[:EM_POST]->(p)
+        DETACH DELETE cm, p, c
+        RETURN count(*) AS removido
+    """, {"username": username, "comunidade_id": comunidade_id})
+
+    if not resultado or resultado[0]["removido"] == 0:
+        return jsonify({"erro": "Comunidade não encontrada ou você não é administrador."}), 403
+
+    return jsonify({"mensagem": "Comunidade excluída com sucesso."}), 200

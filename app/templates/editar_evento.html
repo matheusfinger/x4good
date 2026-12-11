@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block title %}Editar {{ evento.nome }} — X4Good{% endblock %}
+
+{% block content %}
+  <div class="row justify-content-center">
+    <div class="col-lg-7">
+      <section class="card shadow-sm">
+        <div class="card-header bg-white py-3">
+          <h2 class="h5 mb-0 fw-bold">Editar Evento</h2>
+        </div>
+
+        <div class="card-body">
+          <form id="form-editar-evento" data-evento-id="{{ evento.id }}">
+            <!-- Nome do evento -->
+            <div class="mb-3">
+              <label for="evt-nome" class="form-label fw-semibold">Nome do evento</label>
+              <input
+                id="evt-nome"
+                class="form-control"
+                value="{{ evento.nome }}"
+                required
+                autofocus
+              >
+            </div>
+
+            <!-- Descrição -->
+            <div class="mb-3">
+              <label for="evt-descricao" class="form-label">Descrição (opcional)</label>
+              <textarea
+                id="evt-descricao"
+                class="form-control"
+                rows="3"
+                placeholder="Detalhes sobre a programação ou público-alvo..."
+              >{{ evento.descricao or '' }}</textarea>
+            </div>
+
+            <!-- Data/horário e Comunidade -->
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label for="evt-data" class="form-label fw-semibold">Data e horário</label>
+                <input
+                  id="evt-data"
+                  type="datetime-local"
+                  class="form-control"
+                  value="{{ evento.data_evento_input }}"
+                  required
+                >
+              </div>
+
+              <div class="col-md-6">
+                <label for="evt-comunidade" class="form-label">Comunidade organizadora (opcional)</label>
+                <select id="evt-comunidade" class="form-select">
+                  <option value="">Evento geral (sem comunidade)</option>
+                  {% for c in comunidades %}
+                    <option value="{{ c.id }}" {{ "selected" if evento.comunidade_id == c.id else "" }}>
+                      {{ c.nome }}
+                    </option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+
+            <!-- Localização -->
+            <fieldset class="campo-localizacao border rounded p-3 mb-3 bg-light-subtle" data-prefixo="evt">
+              <legend class="float-none w-auto px-2 fs-6 fw-semibold text-muted mb-2">
+                Localização (opcional)
+              </legend>
+
+              <div class="row g-3">
+                <div class="col-md-6 position-relative">
+                  <label for="evt-local-nome" class="form-label">Buscar local</label>
+                  <input
+                    id="evt-local-nome"
+                    class="form-control"
+                    value="{{ evento.local_nome or '' }}"
+                    placeholder="ex.: Parque do Cocó, UFC..."
+                    autocomplete="off"
+                  >
+                  <div id="evt-local-sugestoes" class="list-group shadow-sm mt-1"></div>
+                </div>
+
+                <div class="col-md-6">
+                  <label for="evt-local-cidade" class="form-label">Cidade / Estado</label>
+                  <input
+                    id="evt-local-cidade"
+                    class="form-control"
+                    value="{{ evento.local_cidade or '' }}"
+                    placeholder="Preenchido ao selecionar ou digite manualmente"
+                  >
+                </div>
+              </div>
+
+              <input type="hidden" id="evt-local-lat" value="{{ evento.local_lat if evento.local_lat is not none else '' }}">
+              <input type="hidden" id="evt-local-lon" value="{{ evento.local_lon if evento.local_lon is not none else '' }}">
+            </fieldset>
+
+            <!-- Links externos e divulgação -->
+            <fieldset class="border rounded p-3 mb-4">
+              <legend class="float-none w-auto px-2 fs-6 fw-semibold text-muted mb-2">
+                Links e Divulgação (opcional)
+              </legend>
+
+              <div class="mb-3">
+                <label for="evt-transmissao" class="form-label">Link da transmissão / sala</label>
+                <input
+                  id="evt-transmissao"
+                  type="url"
+                  class="form-control"
+                  value="{{ evento.link_transmissao or '' }}"
+                  placeholder="https://meet.google.com/..."
+                >
+              </div>
+
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label for="evt-calendario" class="form-label">Link do Google Calendar</label>
+                  <input
+                    id="evt-calendario"
+                    type="url"
+                    class="form-control"
+                    value="{{ evento.link_calendario or '' }}"
+                    placeholder="https://calendar.google.com/..."
+                  >
+                </div>
+
+                <div class="col-md-6">
+                  <label for="evt-imagem" class="form-label">URL da imagem de divulgação</label>
+                  <input
+                    id="evt-imagem"
+                    type="url"
+                    class="form-control"
+                    value="{{ evento.imagem_url or '' }}"
+                    placeholder="https://..."
+                  >
+                </div>
+              </div>
+            </fieldset>
+
+            <!-- Botões -->
+            <div class="d-flex justify-content-end align-items-center gap-2 pt-2 border-top">
+              <a href="{{ url_for('pages.detalhe_evento', evento_id=evento.id) }}" class="btn btn-outline-secondary btn-sm px-3">
+                Cancelar
+              </a>
+              <button type="submit" class="btn btn-primary btn-sm px-4">Salvar alterações</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </div>
+  </div>
+{% endblock %}

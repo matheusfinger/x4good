@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, session
 from app.db import db
 from app.routes.locais import vincular_localizacao
 
@@ -209,3 +209,81 @@ def deletar_post(post_id):
     if resultado and resultado[0]["removidos"] > 0:
         return {"mensagem": "Publicação removida com sucesso"}
     return {"erro": "Publicação não encontrada ou usuário não é o autor"}, 400
+
+@posts_bp.route("/<post_id>", methods=["PUT"])
+def editar_post(post_id):
+    dados = request.get_json(silent=True) or {}
+    username = (dados.get("nome_usuario") or session.get("usuario", {}).get("username") or "").strip()
+    conteudo = (dados.get("conteudo") or "").strip()
+    visibilidade = (dados.get("visibilidade") or "publico").strip()
+    topico = (dados.get("topico") or "").strip()
+    hashtags_raw = dados.get("hashtags") or []
+
+    if not username or not conteudo:
+        return jsonify({"erro": "Usuário e conteúdo são obrigatórios."}), 400
+
+    # Garante que apenas o autor edite e atualiza conteúdo, visibilidade, tópico e hashtags
+    hashtags = sorted({h.strip().lstrip("#").lower() for h in hashtags_raw if h and h.strip()})
+
+    resultado = db.query("""
+        MATCH (u:User {username: $username})-[:PUBLICOU]->(p:Post {id: $post_id})
+        SET p.conteudo = $conteudo,
+            p.visibilidade = $visibilidade,
+            p.editado_em = datetime()
+        WITH p
+        OPTIONAL MATCH (p)-[rt:TEM_TOPICO]->(:Topic)
+        DELETE rt
+        WITH p
+        OPTIONAL MATCH (p)-[rh:TEM_HASHTAG]->(:Hashtag)
+        DELETE rh
+        WITH p
+        FOREACH (_ IN CASE WHEN $topico <> "" THEN [1] ELSE [] END |
+            MERGE (t:Topic {nome: $topico})
+            ON CREATE SET t.id = randomUUID(), t.data_criacao = datetime()
+            MERGE (p)-[:TEM_TOPICO]->(t)
+        )
+        FOREACH (tag IN $hashtags |
+            MERGE (h:Hashtag {nome: tag})
+            ON CREATE SET h.data_criacao = datetime()
+            MERGE (p)-[:TEM_HASHTAG]->(h)
+        )
+        RETURN p.id AS id
+    """, {
+        "username": username,
+        "post_id": post_id,
+        "conteudo": conteudo,
+        "visibilidade": visibilidade,
+        "topico": topico,
+        "hashtags": hashtags,
+    })
+
+    if not resultado:
+        return jsonify({"erro": "Publicação não encontrada ou você não tem permissão para editá-la."}), 403
+
+    return jsonify({"mensagem": "Publicação atualizada com sucesso.", "id": post_id}), 200
+
+
+@posts_bp.route("/<post_id>", methods=["DELETE"])
+def excluir_post(post_id):
+    dados = request.get_json(silent=True) or {}
+    username = (dados.get("nome_usuario") or session.get("usuario", {}).get("username") or "").strip()
+
+    if not username:
+        return jsonify({"erro": "Usuário não autenticado."}), 401
+
+    resultado = db.query("""
+        MATCH (u:User {username: $username})-[:PUBLICOU]->(p:Post {id: $post_id})
+        OPTIONAL MATCH (cm:Comment)-[:EM_POST]->(p)
+        OPTIONAL MATCH (p)-[:TEM_MIDIA]->(m:Media)
+        WHERE NOT EXISTS {
+            MATCH (outro:Post)-[:TEM_MIDIA]->(m)
+            WHERE outro <> p
+        }
+        DETACH DELETE cm, m, p
+        RETURN count(*) AS removido
+    """, {"username": username, "post_id": post_id})
+
+    if not resultado or resultado[0]["removido"] == 0:
+        return jsonify({"erro": "Publicação não encontrada ou você não tem permissão para excluí-la."}), 403
+
+    return jsonify({"mensagem": "Publicação excluída com sucesso."}), 200

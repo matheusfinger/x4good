@@ -3,146 +3,232 @@
 {% block title %}{{ comunidade.nome }} — X4Good{% endblock %}
 
 {% block content %}
-  <div class="dashboard-layout">
+  <div class="row g-4">
     <!-- Painel Esquerdo: Informações da Comunidade -->
-    <aside class="dashboard-sidebar">
-      <section>
-        {% if comunidade.icone_url %}
-          <img src="{{ comunidade.icone_url }}" alt="Ícone de {{ comunidade.nome }}" width="64" height="64">
-        {% endif %}
-
-        <h2>{{ comunidade.nome }}</h2>
-        <p><small>{{ "[Comunidade Privada]" if comunidade.privada else "[Comunidade Pública]" }}</small></p>
-
-        {% if comunidade.descricao %}
-          <p>{{ comunidade.descricao }}</p>
-        {% endif %}
-
-        <ul>
-          <li><strong>Criada em:</strong> {{ comunidade.data_criacao | data_br }}</li>
-          <li><strong>Membros:</strong> {{ comunidade.total_membros }}</li>
-          <li>
-            <strong>Administrador(es):</strong>
-            {% if comunidade.admins %}
-              {% for adm in comunidade.admins %}
-                <a href="{{ url_for('pages.perfil', username=adm.username) }}">@{{ adm.username }}</a>{% if not loop.last %}, {% endif %}
-              {% endfor %}
-            {% else %}
-              <span>Não informado</span>
-            {% endif %}
-          </li>
-          {% if comunidade.local_nome %}
-            <li>
-              <strong>Sede:</strong>
-              {% if comunidade.local_lat is not none and comunidade.local_lon is not none %}
-                <a href="https://www.google.com/maps/search/?api=1&query={{ comunidade.local_lat }},{{ comunidade.local_lon }}" target="_blank">
-                  {{ comunidade.local_nome }}{% if comunidade.local_cidade %} ({{ comunidade.local_cidade }}){% endif %}
-                </a>
-              {% else %}
-                {{ comunidade.local_nome }}{% if comunidade.local_cidade %} ({{ comunidade.local_cidade }}){% endif %}
+    <aside class="col-lg-4">
+      <div class="sticky-top" style="top: 5rem;">
+        <section class="card shadow-sm">
+          <div class="card-body">
+            <div class="d-flex align-items-center gap-3 mb-2">
+              {% if comunidade.icone_url %}
+                <img
+                  src="{{ comunidade.icone_url }}"
+                  alt="Ícone de {{ comunidade.nome }}"
+                  width="56"
+                  height="56"
+                  class="rounded border object-fit-cover flex-shrink-0"
+                >
               {% endif %}
-            </li>
-          {% endif %}
-        </ul>
+              <div>
+                <h2 class="h5 fw-bold mb-1">{{ comunidade.nome }}</h2>
+                {% if comunidade.privada %}
+                  <span class="badge bg-secondary-subtle text-secondary-emphasis">Comunidade Privada</span>
+                {% else %}
+                  <span class="badge bg-success-subtle text-success-emphasis">Comunidade Pública</span>
+                {% endif %}
+              </div>
+            </div>
 
-        <div>
-          {% if comunidade.sou_membro %}
-            <a href="{{ url_for('pages.novo_post') }}"><button type="button">+ Publicar aqui</button></a>
-            <button type="button" class="secundario" onclick="sairComunidade('{{ comunidade.id }}')">Sair da comunidade</button>
-          {% else %}
-            <button type="button" onclick="entrarComunidadeEAtualizar('{{ comunidade.id }}')">Entrar na comunidade</button>
-          {% endif %}
-        </div>
+            {% if comunidade.descricao %}
+              <p class="small text-muted mt-2 mb-3">{{ comunidade.descricao }}</p>
+            {% endif %}
 
-        <p><a href="{{ url_for('pages.comunidades') }}">← Voltar para comunidades</a></p>
-      </section>
+            <ul class="list-group list-group-flush small border-top border-bottom mb-3">
+              <li class="list-group-item px-0 py-2">
+                <strong>Criada em:</strong> {{ comunidade.data_criacao | data_br }}
+              </li>
+              <li class="list-group-item px-0 py-2">
+                <strong>Membros:</strong> {{ comunidade.total_membros }}
+              </li>
+              <li class="list-group-item px-0 py-2">
+                <strong>Administrador(es):</strong>
+                {% if comunidade.admins %}
+                  {% for adm in comunidade.admins %}
+                    <a href="{{ url_for('pages.perfil', username=adm.username) }}" class="text-decoration-none">@{{ adm.username }}</a>{% if not loop.last %}, {% endif %}
+                  {% endfor %}
+                {% else %}
+                  <span class="text-muted">Não informado</span>
+                {% endif %}
+              </li>
+              {% if comunidade.local_nome %}
+                <li class="list-group-item px-0 py-2">
+                  <strong>Sede:</strong>
+                  {% if comunidade.local_lat is not none and comunidade.local_lon is not none %}
+                    <a href="https://www.google.com/maps/search/?api=1&query={{ comunidade.local_lat }},{{ comunidade.local_lon }}" target="_blank" class="text-decoration-none">
+                      {{ comunidade.local_nome }}{% if comunidade.local_cidade %} ({{ comunidade.local_cidade }}){% endif %}
+                    </a>
+                  {% else %}
+                    {{ comunidade.local_nome }}{% if comunidade.local_cidade %} ({{ comunidade.local_cidade }}){% endif %}
+                  {% endif %}
+                </li>
+              {% endif %}
+            </ul>
+
+            <!-- Ações de Participação -->
+            <div class="d-grid gap-2">
+              {% if comunidade.sou_membro %}
+                <a href="{{ url_for('pages.novo_post') }}" class="btn btn-primary btn-sm">
+                  + Publicar aqui
+                </a>
+                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="sairComunidade('{{ comunidade.id }}')">
+                  Sair da comunidade
+                </button>
+              {% else %}
+                <button type="button" class="btn btn-primary btn-sm" onclick="entrarComunidadeEAtualizar('{{ comunidade.id }}')">
+                  Entrar na comunidade
+                </button>
+              {% endif %}
+            </div>
+
+            <!-- Ações de Administração -->
+            {% if comunidade.sou_admin %}
+              <div class="d-grid gap-2 mt-3 pt-3 border-top">
+                <a href="{{ url_for('pages.pagina_editar_comunidade', comunidade_id=comunidade.id) }}" class="btn btn-outline-primary btn-sm">
+                  Editar comunidade
+                </a>
+                <button type="button" class="btn btn-outline-danger btn-sm" onclick="excluirComunidade('{{ comunidade.id }}')">
+                  Excluir comunidade
+                </button>
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="card-footer bg-white py-2">
+            <a href="{{ url_for('pages.comunidades') }}" class="small text-decoration-none">
+              ← Voltar para comunidades
+            </a>
+          </div>
+        </section>
+      </div>
     </aside>
 
     <!-- Painel Direito: Publicações da Comunidade -->
-    <div class="dashboard-feed">
+    <div class="col-lg-8">
       <section>
-        <h2>Publicações em {{ comunidade.nome }}</h2>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h5 mb-0 fw-bold">Publicações em {{ comunidade.nome }}</h2>
+        </div>
 
         {% if comunidade.privada and not comunidade.sou_membro %}
-          <p>Esta comunidade é privada. Entre na comunidade para visualizar as publicações.</p>
+          <div class="alert alert-warning">
+            Esta comunidade é privada. Entre na comunidade para visualizar as publicações.
+          </div>
         {% elif posts %}
-          <ul id="lista-posts">
+          <ul id="lista-posts" class="list-unstyled">
             {% for post in posts %}
-              <li>
-                <article data-post-id="{{ post.id }}">
-                  <header>
-                    <a href="{{ url_for('pages.perfil', username=post.autor) }}"><strong>@{{ post.autor }}</strong></a>
-                    {% if post.eh_anuncio %}
-                      <span><strong>[Patrocinado]</strong></span>
-                    {% endif %}
-                    {% if post.topico %}
-                      <span>• Tópico: <strong>{{ post.topico }}</strong></span>
-                    {% endif %}
-                    <small>({{ post.data_criacao | data_br(True) }})</small>
-                  </header>
-
-                  {% if post.titulo_anuncio %}
-                    <h3>{{ post.titulo_anuncio }}</h3>
-                  {% endif %}
-
-                  <p>{{ post.conteudo }}</p>
-
-                  {% if post.url_destino %}
-                    <p><a href="{{ post.url_destino }}" target="_blank">Saiba mais</a></p>
-                  {% endif %}
-
-                  {% if post.midias %}
-                    <div>
-                      {% for midia in post.midias %}
-                        {% if midia.tipo == "mp4" %}
-                          <video src="{{ midia.url }}" controls width="320"></video>
-                        {% else %}
-                          <img src="{{ midia.url }}" alt="Mídia da publicação" width="320">
+              <li class="mb-3">
+                <article class="card shadow-sm {{ 'border-warning' if post.eh_anuncio else '' }}" data-post-id="{{ post.id }}">
+                  <div class="card-body">
+                    <header class="d-flex justify-content-between align-items-start gap-3 bg-transparent border-0 p-0 mb-3">
+                      <!-- Esquerda: Autor -->
+                      <div>
+                        <a href="{{ url_for('pages.perfil', username=post.autor) }}" class="fw-bold text-decoration-none">
+                          @{{ post.autor }}
+                        </a>
+                        {% if post.eh_anuncio %}
+                          <span class="badge bg-warning text-dark ms-1">Patrocinado</span>
                         {% endif %}
-                      {% endfor %}
-                    </div>
-                  {% endif %}
+                      </div>
 
-                  {% if post.hashtags %}
-                    <p>
-                      {% for tag in post.hashtags %}
-                        <span>#{{ tag }}</span>
-                      {% endfor %}
-                    </p>
-                  {% endif %}
+                      <!-- Direita: Localização + Tópico - Data/Hora -->
+                      <div class="text-end small text-muted">
+                        {% if post.local_nome %}
+                          <div>
+                            📍
+                            {% if post.local_lat is not none and post.local_lon is not none %}
+                              <a href="https://www.google.com/maps/search/?api=1&query={{ post.local_lat }},{{ post.local_lon }}" target="_blank" class="text-decoration-none">
+                                {{ post.local_nome }}{% if post.local_cidade %} ({{ post.local_cidade }}){% endif %}
+                              </a>
+                            {% else %}
+                              {{ post.local_nome }}{% if post.local_cidade %} ({{ post.local_cidade }}){% endif %}
+                            {% endif %}
+                          </div>
+                        {% endif %}
 
-                  {% if post.marcados %}
-                    <p><small>Marcados: {% for m in post.marcados %}@{{ m }} {% endfor %}</small></p>
-                  {% endif %}
+                        <div>
+                          {% if post.topico %}
+                            <strong>{{ post.topico }}</strong> -
+                          {% endif %}
+                          <span>{{ post.data_criacao | data_br(True) }}</span>
+                        </div>
+                      </div>
+                    </header>
 
-                  <footer>
-                    <p>
-                      <small>
-                        Curtidas: <span id="curtidas-{{ post.id }}">{{ post.total_curtidas }}</span> |
-                        Comentários: <span id="comentarios-count-{{ post.id }}">{{ post.total_comentarios }}</span> |
-                        Compartilhamentos: <span id="compartilhamentos-{{ post.id }}">{{ post.total_compartilhamentos }}</span>
-                      </small>
-                    </p>
+                    {% if post.titulo_anuncio %}
+                      <h3 class="h5 fw-bold">{{ post.titulo_anuncio }}</h3>
+                    {% endif %}
 
-                    <div>
-                      <button type="button" onclick="curtirPost('{{ post.id }}')">Curtir</button>
-                      <button type="button" class="secundario" onclick="compartilharPost('{{ post.id }}')">Compartilhar</button>
-                      <button type="button" class="secundario" onclick="carregarComentarios('{{ post.id }}')">Ver comentários</button>
-                    </div>
+                    <p class="card-text">{{ post.conteudo }}</p>
 
-                    <form onsubmit="enviarComentario(event, '{{ post.id }}')">
-                      <input id="input-comentario-{{ post.id }}" placeholder="Escreva um comentário..." required>
-                      <button type="submit">Comentar</button>
-                    </form>
+                    {% if post.url_destino %}
+                      <p>
+                        <a href="{{ post.url_destino }}" target="_blank" class="btn btn-sm btn-outline-primary">Saiba mais</a>
+                      </p>
+                    {% endif %}
 
-                    <ul id="lista-comentarios-{{ post.id }}" hidden></ul>
-                  </footer>
+                    {% if post.midias %}
+                      <div class="mb-3 d-flex flex-wrap gap-2">
+                        {% for midia in post.midias %}
+                          {% if midia.tipo == "mp4" %}
+                            <video src="{{ midia.url }}" controls class="rounded border" style="max-width: 100%; max-height: 360px;"></video>
+                          {% else %}
+                            <img src="{{ midia.url }}" alt="Mídia da publicação" class="img-fluid rounded border" style="max-height: 360px;">
+                          {% endif %}
+                        {% endfor %}
+                      </div>
+                    {% endif %}
+
+                    {% if post.hashtags %}
+                      <div class="mb-2">
+                        {% for tag in post.hashtags %}
+                          <span class="badge bg-light text-primary border me-1">#{{ tag }}</span>
+                        {% endfor %}
+                      </div>
+                    {% endif %}
+
+                    {% if post.marcados %}
+                      <p class="small text-muted mb-2">
+                        Marcados: {% for m in post.marcados %}<span class="fw-semibold">@{{ m }}</span> {% endfor %}
+                      </p>
+                    {% endif %}
+
+                    <footer class="border-top pt-2 mt-3">
+                      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <small class="text-muted">
+                          Curtidas: <strong id="curtidas-{{ post.id }}">{{ post.total_curtidas }}</strong> •
+                          Comentários: <strong id="comentarios-count-{{ post.id }}">{{ post.total_comentarios }}</strong> •
+                          Compartilhamentos: <strong id="compartilhamentos-{{ post.id }}">{{ post.total_compartilhamentos }}</strong>
+                        </small>
+
+                        <div class="btn-group btn-group-sm" role="group">
+                          <button type="button" class="btn btn-outline-primary" onclick="curtirPost('{{ post.id }}')">Curtir</button>
+                          <button type="button" class="btn btn-outline-secondary" onclick="compartilharPost('{{ post.id }}')">Compartilhar</button>
+                          <button type="button" class="btn btn-outline-secondary" onclick="carregarComentarios('{{ post.id }}')">Ver comentários</button>
+                          {% if post.autor == usuario.username %}
+                            <a href="{{ url_for('pages.pagina_editar_post', post_id=post.id) }}" class="btn btn-outline-secondary">Editar</a>
+                            <button type="button" class="btn btn-outline-danger" onclick="excluirPost('{{ post.id }}')">Excluir</button>
+                          {% endif %}
+                        </div>
+                      </div>
+
+                      <form class="input-group input-group-sm" onsubmit="enviarComentario(event, '{{ post.id }}')">
+                        <input id="input-comentario-{{ post.id }}" class="form-control" placeholder="Escreva um comentário..." required>
+                        <button type="submit" class="btn btn-primary">Comentar</button>
+                      </form>
+
+                      <ul id="lista-comentarios-{{ post.id }}" class="list-group list-group-flush mt-2 small" hidden></ul>
+                    </footer>
+                  </div>
                 </article>
               </li>
             {% endfor %}
           </ul>
         {% else %}
-          <p>Nenhuma publicação nesta comunidade ainda.</p>
+          <div class="card shadow-sm">
+            <div class="card-body text-muted">
+              Nenhuma publicação nesta comunidade ainda.
+            </div>
+          </div>
         {% endif %}
       </section>
     </div>

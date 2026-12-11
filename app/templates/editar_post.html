@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}Editar Publicação — X4Good{% endblock %}
+
+{% block content %}
+  <div class="row justify-content-center">
+    <div class="col-lg-7">
+      <section class="card shadow-sm">
+        <div class="card-header bg-white py-3">
+          <h2 class="h5 mb-0 fw-bold">Editar Publicação</h2>
+        </div>
+
+        <div class="card-body">
+          <form id="form-editar-post" data-post-id="{{ post.id }}">
+            <div class="mb-3">
+              <label for="edit-conteudo" class="form-label fw-semibold">Conteúdo</label>
+              <textarea
+                id="edit-conteudo"
+                class="form-control"
+                rows="4"
+                maxlength="500"
+                required
+                autofocus
+              >{{ post.conteudo }}</textarea>
+            </div>
+
+            <div class="mb-3">
+              <label for="edit-topico" class="form-label">Tópico / Categoria</label>
+              <input
+                id="edit-topico"
+                class="form-control"
+                value="{{ post.topico or '' }}"
+                placeholder="ex.: Tecnologia, Educação"
+              >
+            </div>
+
+            <div class="mb-3">
+              <label for="edit-hashtags" class="form-label">Hashtags (separadas por vírgula)</label>
+              <input
+                id="edit-hashtags"
+                class="form-control"
+                value="{{ post.hashtags | join(', ') }}"
+                placeholder="ex.: python, grafos, x4good"
+              >
+            </div>
+
+            <div class="mb-4">
+              <label for="edit-visibilidade" class="form-label">Visibilidade</label>
+              <select id="edit-visibilidade" class="form-select">
+                <option value="publico" {{ "selected" if post.visibilidade == "publico" else "" }}>Público</option>
+                <option value="seguidores" {{ "selected" if post.visibilidade == "seguidores" else "" }}>Apenas seguidores</option>
+                <option value="privado" {{ "selected" if post.visibilidade == "privado" else "" }}>Privado</option>
+              </select>
+            </div>
+
+            <div class="d-flex justify-content-end align-items-center gap-2 pt-2 border-top">
+              <a href="{{ url_for('pages.dashboard') }}" class="btn btn-outline-secondary btn-sm px-3">Cancelar</a>
+              <button type="submit" class="btn btn-primary btn-sm px-4">Salvar alterações</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </div>
+  </div>
+{% endblock %}

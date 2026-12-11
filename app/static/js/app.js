@@ -160,7 +160,6 @@ if (formCriarPost) {
       nome_usuario: USUARIO_ATUAL,
       conteudo: $("conteudo").value.trim(),
       visibilidade: $("visibilidade").value,
-      idioma: $("idioma").value,
       topico: $("topico").value.trim() || null,
       comunidade_id: $("comunidade_id").value || null,
       localizacao: lerLocalizacaoFormulario("post"),
@@ -656,6 +655,12 @@ function renderizarItemFeed(post) {
     ? `<div class="small text-muted">em ${post.comunidade}</div>`
     : "";
 
+  const botoesAutorHtml =
+  post.autor === USUARIO_ATUAL
+    ? `<a href="/posts/${encodeURIComponent(post.id)}/editar" class="btn btn-outline-secondary">Editar</a>
+        <button type="button" class="btn btn-outline-danger" onclick="excluirPost('${post.id}')">Excluir</button>`
+    : "";
+
   let localHtml = "";
   if (post.local_nome) {
     const cidadeTxt = post.local_cidade ? ` (${post.local_cidade})` : "";
@@ -1006,5 +1011,136 @@ async function carregarMaisRecomendadosEventos() {
     btn.textContent = textoOriginal;
   } else {
     btn.remove();
+  }
+}
+
+// ---------- Editar e Excluir Publicação ----------
+
+const formEditarPost = $("form-editar-post");
+if (formEditarPost) {
+  formEditarPost.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const postId = formEditarPost.dataset.postId;
+    const hashtags = $("edit-hashtags")
+      .value.split(",")
+      .map((t) => t.trim())
+      .filter(Boolean);
+
+    const payload = {
+      nome_usuario: USUARIO_ATUAL,
+      conteudo: $("edit-conteudo").value.trim(),
+      topico: $("edit-topico").value.trim(),
+      hashtags,
+      visibilidade: $("edit-visibilidade").value,
+    };
+
+    const { ok, dados } = await chamar("PUT", `/posts/${encodeURIComponent(postId)}`, payload);
+    if (ok) {
+      window.location.href = "/dashboard";
+    } else {
+      mostrarMensagem(dados.erro || "Erro ao atualizar publicação.", false);
+    }
+  });
+}
+
+async function excluirPost(postId) {
+  if (!confirm("Tem certeza que deseja excluir esta publicação?")) return;
+
+  const { ok, dados } = await chamar("DELETE", `/posts/${encodeURIComponent(postId)}`, {
+    nome_usuario: USUARIO_ATUAL,
+  });
+
+  if (!ok) {
+    mostrarMensagem(dados.erro || "Erro ao excluir publicação.", false);
+    return;
+  }
+
+  const card = document.querySelector(`article[data-post-id="${postId}"]`);
+  const itemLista = card ? card.closest("li") : null;
+  if (itemLista) {
+    itemLista.remove();
+  }
+  mostrarMensagem("Publicação excluída com sucesso.", true);
+}
+
+// ---------- Editar e Excluir Comunidade ----------
+
+const formEditarComunidade = $("form-editar-comunidade");
+if (formEditarComunidade) {
+  formEditarComunidade.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const comunidadeId = formEditarComunidade.dataset.comunidadeId;
+    const payload = {
+      nome_usuario: USUARIO_ATUAL,
+      nome: $("com-nome").value.trim(),
+      descricao: $("com-descricao").value.trim(),
+      icone_url: $("com-icone").value.trim(),
+      localizacao: lerLocalizacaoFormulario("com"),
+      privada: $("com-privada").checked,
+    };
+
+    const { ok, dados } = await chamar("PUT", `/comunidades/${encodeURIComponent(comunidadeId)}`, payload);
+    if (ok) {
+      window.location.href = `/comunidades/${encodeURIComponent(comunidadeId)}/painel`;
+    } else {
+      mostrarMensagem(dados.erro || "Erro ao atualizar comunidade.", false);
+    }
+  });
+}
+
+async function excluirComunidade(comunidadeId) {
+  if (!confirm("Tem certeza que deseja excluir esta comunidade e todas as publicações internas dela?")) return;
+
+  const { ok, dados } = await chamar("DELETE", `/comunidades/${encodeURIComponent(comunidadeId)}`, {
+    nome_usuario: USUARIO_ATUAL,
+  });
+
+  if (ok) {
+    window.location.href = "/comunidades";
+  } else {
+    mostrarMensagem(dados.erro || "Erro ao excluir comunidade.", false);
+  }
+}
+
+// ---------- Editar e Excluir Evento ----------
+
+const formEditarEvento = $("form-editar-evento");
+if (formEditarEvento) {
+  formEditarEvento.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const eventoId = formEditarEvento.dataset.eventoId;
+    const campoDesc = $("evt-descricao");
+    const payload = {
+      nome_usuario: USUARIO_ATUAL,
+      nome: $("evt-nome").value.trim(),
+      descricao: campoDesc ? campoDesc.value.trim() : "",
+      data_evento: $("evt-data").value,
+      comunidade_id: $("evt-comunidade").value,
+      localizacao: lerLocalizacaoFormulario("evt"),
+      link_transmissao: $("evt-transmissao").value.trim(),
+      link_calendario: $("evt-calendario").value.trim(),
+      imagem_url: $("evt-imagem").value.trim(),
+    };
+
+    const { ok, dados } = await chamar("PUT", `/eventos/${encodeURIComponent(eventoId)}`, payload);
+    if (ok) {
+      window.location.href = `/eventos/${encodeURIComponent(eventoId)}/painel`;
+    } else {
+      mostrarMensagem(dados.erro || "Erro ao atualizar evento.", false);
+    }
+  });
+}
+
+async function excluirEvento(eventoId) {
+  if (!confirm("Tem certeza que deseja excluir este evento?")) return;
+
+  const { ok, dados } = await chamar("DELETE", `/eventos/${encodeURIComponent(eventoId)}`, {
+    nome_usuario: USUARIO_ATUAL,
+  });
+
+  if (ok) {
+    window.location.href = "/eventos";
+  } else {
+    mostrarMensagem(dados.erro || "Erro ao excluir evento.", false);
   }
 }
