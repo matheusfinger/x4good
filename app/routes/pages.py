@@ -2,7 +2,7 @@ from datetime import datetime
 from functools import wraps
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for, jsonify
 from app.db import db
-from app.routes.recommendations import recomendar_amigos, recomendar_comunidades, recomendar_eventos
+from app.routes.recommendations import recomendar_amigos
 
 
 pages_bp = Blueprint("pages", __name__)
