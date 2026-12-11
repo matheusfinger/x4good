@@ -3,132 +3,126 @@
 {% block title %}Comunidades — X4Good{% endblock %}
 
 {% block content %}
-  <!-- Criar Nova Comunidade -->
-  <section>
-    <h2>Criar Nova Comunidade</h2>
-    <form id="form-criar-comunidade">
-      <label for="com-nome">Nome da comunidade</label>
-      <input id="com-nome" placeholder="ex.: Bioinformática UFC" required autofocus>
-
-      <label for="com-descricao">Descrição</label>
-      <textarea id="com-descricao" rows="2" placeholder="Sobre o que é este grupo? (opcional)"></textarea>
-
-      <label for="com-icone">URL do ícone (opcional)</label>
-      <input id="com-icone" type="url" placeholder="https://...">
-      
-
-      <fieldset class="campo-localizacao" data-prefixo="com">
-        <legend>Localização (opcional)</legend>
-        <label for="com-local-nome">Nome do local</label>
-        <input id="com-local-nome" placeholder="ex.: Campus do Pici - UFC" autocomplete="off">
-        <div id="com-local-sugestoes"></div>
-
-        <label for="com-local-cidade">Cidade / Estado</label>
-        <input id="com-local-cidade" placeholder="Preenchido ao selecionar ou digite manualmente">
-
-        <input type="hidden" id="com-local-lat">
-        <input type="hidden" id="com-local-lon">
-
-      </fieldset>
-
-      <label>
-        <input type="checkbox" id="com-privada"> Comunidade privada
-      </label>
-
-      <button type="submit">Criar comunidade</button>
-    </form>
-  </section>
-
-  <section>
-      <h2>Minhas Comunidades</h2>
-      {% if minhas_comunidades %}
-        <ul id="lista-minhas-comunidades">
-          {% for com in minhas_comunidades %}
-            <li>
-              <a href="{{ url_for('pages.detalhe_comunidade', comunidade_id=com.id) }}">
-                <strong>{{ com.nome }}</strong>
-              </a>
-              {% if com.privada %}
-                <span><strong>[Privada]</strong></span>
-              {% endif %}
-              {% if com.meu_papel == "admin" %}
-                <span>• <em>Administrador</em></span>
-              {% endif %}
-              {% if com.descricao %}
-                <p>{{ com.descricao }}</p>
-              {% endif %}
-              <small>
-                {{ com.total_membros }} membro(s)
-                {% if com.local_nome %}
-                  • 📍 {{ com.local_nome }}{% if com.local_cidade %} ({{ com.local_cidade }}){% endif %}
-                {% endif %}
-              </small>
-            </li>
-          {% endfor %}
-        </ul>
-
-        {% if tem_mais_minhas %}
+  <div class="row justify-content-center">
+    <div class="col-lg-9">
+      <!-- Cabeçalho com botão de ação -->
+      <section class="card shadow-sm mb-4">
+        <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
           <div>
-            <button
-              type="button"
-              id="btn-mais-minhas"
-              class="secundario"
-              data-offset="5"
-              onclick="carregarMaisMinhasComunidades()"
-            >
-              Carregar mais minhas comunidades
-            </button>
+            <h2 class="h5 mb-0 fw-bold">Comunidades</h2>
+            <small class="text-muted">Gerencie os grupos que você participa ou descubra novas comunidades.</small>
           </div>
-        {% endif %}
-      {% else %}
-        <p>Você ainda não participa de nenhuma comunidade.</p>
-      {% endif %}
-    </section>
+          <a href="{{ url_for('pages.nova_comunidade') }}" class="btn btn-primary">+ Criar Comunidade</a>
+        </div>
+      </section>
 
-    <section>
-      <h2>Comunidades Recomendadas para Você</h2>
-      {% if comunidades_recomendadas %}
-        <ul id="lista-recomendadas-comunidades">
-          {% for com in comunidades_recomendadas %}
-            <li>
-              <a href="{{ url_for('pages.detalhe_comunidade', comunidade_id=com.id) }}">
-                <strong>{{ com.nome }}</strong>
-              </a>
-              {% if com.descricao %}
-                <p>{{ com.descricao }}</p>
-              {% endif %}
-              <small>
-                {{ com.seguidos_membros }} pessoa(s) que você segue participa(m) •
-                {{ com.total_membros }} membro(s)
-                {% if com.local_nome %}
-                  • 📍 {{ com.local_nome }}{% if com.local_cidade %} ({{ com.local_cidade }}){% endif %}
-                {% endif %}
-              </small>
-            </li>
-          {% endfor %}
-        </ul>
+      <!-- Minhas Comunidades -->
+      <section class="card shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+          <h2 class="h6 mb-0 fw-bold">Minhas Comunidades</h2>
+        </div>
 
-        {% if tem_mais_recomendadas %}
-          <div>
-            <button
-              type="button"
-              id="btn-mais-recomendadas"
-              class="secundario"
-              data-offset="5"
-              onclick="carregarMaisRecomendadasComunidades()"
-            >
-              Carregar mais recomendações
-            </button>
-          </div>
-        {% endif %}
-      {% else %}
-        <p>Nenhuma recomendação disponível no momento. Use a busca acima para explorar comunidades!</p>
-      {% endif %}
-    </section>
+        <div class="card-body">
+          {% if minhas_comunidades %}
+            <ul id="lista-minhas-comunidades" class="list-group list-group-flush">
+              {% for com in minhas_comunidades %}
+                <li class="list-group-item px-0 py-3">
+                  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                    <div>
+                      <a href="{{ url_for('pages.detalhe_comunidade', comunidade_id=com.id) }}" class="fw-bold text-decoration-none">
+                        {{ com.nome }}
+                      </a>
+                      {% if com.privada %}
+                        <span class="badge bg-secondary-subtle text-secondary-emphasis ms-1">Privada</span>
+                      {% endif %}
+                      {% if com.meu_papel == "admin" %}
+                        <span class="badge bg-primary-subtle text-primary-emphasis ms-1">Administrador</span>
+                      {% endif %}
+                    </div>
 
-  <!-- Área dinâmica para exibir posts da comunidade selecionada -->
-  <section id="secao-posts-comunidade" hidden>
-    <h2 id="titulo-posts-comunidade">Publicações da Comunidade</h2>
-    <ul id="lista-posts-comunidade"></ul>
-  </section>
+                    <small class="text-muted">
+                      {{ com.total_membros }} membro(s)
+                      {% if com.local_nome %}
+                        • 📍 {{ com.local_nome }}{% if com.local_cidade %} ({{ com.local_cidade }}){% endif %}
+                      {% endif %}
+                    </small>
+                  </div>
+
+                  {% if com.descricao %}
+                    <p class="small text-muted mb-0 mt-1">{{ com.descricao }}</p>
+                  {% endif %}
+                </li>
+              {% endfor %}
+            </ul>
+
+            {% if tem_mais_minhas %}
+              <div class="d-grid mt-3">
+                <button
+                  type="button"
+                  id="btn-mais-minhas"
+                  class="btn btn-outline-secondary btn-sm"
+                  data-offset="5"
+                  onclick="carregarMaisMinhasComunidades()"
+                >
+                  Carregar mais minhas comunidades
+                </button>
+              </div>
+            {% endif %}
+          {% else %}
+            <p class="text-muted mb-0">Você ainda não participa de nenhuma comunidade.</p>
+          {% endif %}
+        </div>
+      </section>
+
+      <!-- Comunidades Recomendadas -->
+      <section class="card shadow-sm">
+        <div class="card-header bg-white py-3">
+          <h2 class="h6 mb-0 fw-bold">Comunidades Recomendadas para Você</h2>
+        </div>
+
+        <div class="card-body">
+          {% if comunidades_recomendadas %}
+            <ul id="lista-recomendadas-comunidades" class="list-group list-group-flush">
+              {% for com in comunidades_recomendadas %}
+                <li class="list-group-item px-0 py-3">
+                  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                    <a href="{{ url_for('pages.detalhe_comunidade', comunidade_id=com.id) }}" class="fw-bold text-decoration-none">
+                      {{ com.nome }}
+                    </a>
+
+                    <small class="text-muted">
+                      {{ com.seguidos_membros }} seguido(s) participa(m) • {{ com.total_membros }} membro(s)
+                      {% if com.local_nome %}
+                        • 📍 {{ com.local_nome }}{% if com.local_cidade %} ({{ com.local_cidade }}){% endif %}
+                      {% endif %}
+                    </small>
+                  </div>
+
+                  {% if com.descricao %}
+                    <p class="small text-muted mb-0 mt-1">{{ com.descricao }}</p>
+                  {% endif %}
+                </li>
+              {% endfor %}
+            </ul>
+
+            {% if tem_mais_recomendadas %}
+              <div class="d-grid mt-3">
+                <button
+                  type="button"
+                  id="btn-mais-recomendadas"
+                  class="btn btn-outline-secondary btn-sm"
+                  data-offset="5"
+                  onclick="carregarMaisRecomendadasComunidades()"
+                >
+                  Carregar mais recomendações
+                </button>
+              </div>
+            {% endif %}
+          {% else %}
+            <p class="text-muted mb-0">Nenhuma recomendação disponível no momento. Use a busca acima para explorar comunidades!</p>
+          {% endif %}
+        </div>
+      </section>
+    </div>
+  </div>
 {% endblock %}

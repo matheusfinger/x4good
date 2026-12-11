@@ -262,7 +262,7 @@ if (formCriarComunidade) {
 
     const { ok, dados } = await chamar("POST", "/comunidades/", payload);
     if (ok) {
-      window.location.reload();
+      window.location.href = "/comunidades";
     } else {
       mostrarMensagem(dados.erro || "Erro ao criar comunidade.", false);
     }
@@ -358,7 +358,7 @@ if (formCriarEvento) {
 
     const { ok, dados } = await chamar("POST", "/eventos/", payload);
     if (ok) {
-      window.location.reload();
+      window.location.href = "/eventos";
     } else {
       mostrarMensagem(dados.erro || "Erro ao criar evento.", false);
     }
@@ -792,26 +792,37 @@ async function seguirSugestao(alvoUsername, botao) {
 // ---------- Paginação de Comunidades (Minhas + Recomendadas) ----------
 
 function renderizarCardComunidade(com, ehRecomendada) {
-  const privadaTag = com.privada ? ` <span><strong>[Privada]</strong></span>` : "";
-  const adminTag = com.meu_papel === "admin" ? ` <span>• <em>Administrador</em></span>` : "";
-  const descHtml = com.descricao ? `<p>${com.descricao}</p>` : "";
+  const privadaTag = com.privada
+    ? ` <span class="badge bg-secondary-subtle text-secondary-emphasis ms-1">Privada</span>`
+    : "";
+  const adminTag =
+    com.meu_papel === "admin"
+      ? ` <span class="badge bg-primary-subtle text-primary-emphasis ms-1">Administrador</span>`
+      : "";
+  const descHtml = com.descricao
+    ? `<p class="small text-muted mb-0 mt-1">${com.descricao}</p>`
+    : "";
   const localTxt = com.local_nome
     ? ` • 📍 ${com.local_nome}${com.local_cidade ? ` (${com.local_cidade})` : ""}`
     : "";
 
   const infoSeguidos = ehRecomendada
-    ? `${com.seguidos_membros} pessoa(s) que você segue participa(m) • `
+    ? `${com.seguidos_membros} seguido(s) participa(m) • `
     : "";
 
   return `
-    <li>
-      <a href="/comunidades/${encodeURIComponent(com.id)}/painel">
-        <strong>${com.nome}</strong>
-      </a>
-      ${privadaTag}
-      ${adminTag}
+    <li class="list-group-item px-0 py-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+        <div>
+          <a href="/comunidades/${encodeURIComponent(com.id)}/painel" class="fw-bold text-decoration-none">
+            ${com.nome}
+          </a>
+          ${privadaTag}
+          ${adminTag}
+        </div>
+        <small class="text-muted">${infoSeguidos}${com.total_membros} membro(s)${localTxt}</small>
+      </div>
       ${descHtml}
-      <small>${infoSeguidos}${com.total_membros} membro(s)${localTxt}</small>
     </li>`;
 }
 
@@ -885,19 +896,21 @@ function renderizarCardEvento(evt, ehRecomendado) {
   let papelTag = "";
   if (!ehRecomendado) {
     if (evt.sou_organizador) {
-      papelTag = ` <span>• <em>Organizador</em></span>`;
+      papelTag = ` <span class="badge bg-primary-subtle text-primary-emphasis ms-1">Organizador</span>`;
     } else if (evt.meu_status) {
       const statusCap = evt.meu_status.charAt(0).toUpperCase() + evt.meu_status.slice(1);
-      papelTag = ` <span>• <em>${statusCap}</em></span>`;
+      papelTag = ` <span class="badge bg-success-subtle text-success-emphasis ms-1">${statusCap}</span>`;
     }
   }
 
-  const descHtml = evt.descricao ? `<p>${evt.descricao}</p>` : "";
+  const descHtml = evt.descricao
+    ? `<p class="small text-muted mb-1 mt-1">${evt.descricao}</p>`
+    : "";
 
   let motivoHtml = "";
   if (ehRecomendado) {
     if (evt.amigos_interessados > 0) {
-      motivoHtml = `${evt.amigos_interessados} pessoa(s) que você segue vai(vão) participar • `;
+      motivoHtml = `${evt.amigos_interessados} seguido(s) vai(vão) participar • `;
     } else if (evt.da_minha_comunidade > 0 && evt.comunidade_nome) {
       motivoHtml = `Da comunidade ${evt.comunidade_nome} • `;
     }
@@ -917,14 +930,18 @@ function renderizarCardEvento(evt, ehRecomendado) {
     : `${evt.total_confirmados} confirmado(s)${motivoHtml}${localHtml}`;
 
   return `
-    <li>
-      <a href="/eventos/${encodeURIComponent(evt.id)}/painel">
-        <strong>${evt.nome}</strong>
-      </a>
-      <span> — ${formatarDataBr(evt.data_evento, true)}</span>
-      ${papelTag}
+    <li class="list-group-item px-0 py-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+        <div>
+          <a href="/eventos/${encodeURIComponent(evt.id)}/painel" class="fw-bold text-decoration-none">
+            ${evt.nome}
+          </a>
+          ${papelTag}
+        </div>
+        <small class="text-muted fw-semibold">${formatarDataBr(evt.data_evento, true)}</small>
+      </div>
       ${descHtml}
-      <small>${infoRodape}</small>
+      <small class="text-muted d-block mt-1">${infoRodape}</small>
     </li>`;
 }
 

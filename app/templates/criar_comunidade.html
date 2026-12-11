@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}Nova Comunidade — X4Good{% endblock %}
+
+{% block content %}
+  <div class="row justify-content-center">
+    <div class="col-lg-7">
+      <section class="card shadow-sm">
+        <div class="card-header bg-white py-3">
+          <h2 class="h5 mb-0 fw-bold">Criar Nova Comunidade</h2>
+        </div>
+
+        <div class="card-body">
+          <form id="form-criar-comunidade">
+            <!-- Nome -->
+            <div class="mb-3">
+              <label for="com-nome" class="form-label fw-semibold">Nome da comunidade</label>
+              <input
+                id="com-nome"
+                class="form-control"
+                placeholder="ex.: Bioinformática UFC"
+                required
+                autofocus
+              >
+            </div>
+
+            <!-- Descrição -->
+            <div class="mb-3">
+              <label for="com-descricao" class="form-label">Descrição</label>
+              <textarea
+                id="com-descricao"
+                class="form-control"
+                rows="3"
+                placeholder="Sobre o que é este grupo? (opcional)"
+              ></textarea>
+            </div>
+
+            <!-- URL do ícone -->
+            <div class="mb-3">
+              <label for="com-icone" class="form-label">URL do ícone (opcional)</label>
+              <input
+                id="com-icone"
+                type="url"
+                class="form-control"
+                placeholder="https://..."
+              >
+            </div>
+
+            <!-- Localização -->
+            <fieldset class="campo-localizacao border rounded p-3 mb-3 bg-light-subtle" data-prefixo="com">
+              <legend class="float-none w-auto px-2 fs-6 fw-semibold text-muted mb-2">
+                Localização / Sede (opcional)
+              </legend>
+
+              <div class="row g-3">
+                <div class="col-md-6 position-relative">
+                  <label for="com-local-nome" class="form-label">Nome do local</label>
+                  <input
+                    id="com-local-nome"
+                    class="form-control"
+                    placeholder="ex.: Campus do Pici - UFC"
+                    autocomplete="off"
+                  >
+                  <div id="com-local-sugestoes" class="list-group shadow-sm mt-1"></div>
+                </div>
+
+                <div class="col-md-6">
+                  <label for="com-local-cidade" class="form-label">Cidade / Estado</label>
+                  <input
+                    id="com-local-cidade"
+                    class="form-control"
+                    placeholder="Preenchido ao selecionar ou digite manualmente"
+                  >
+                </div>
+              </div>
+
+              <input type="hidden" id="com-local-lat">
+              <input type="hidden" id="com-local-lon">
+            </fieldset>
+
+            <!-- Privacidade -->
+            <div class="form-check mb-4">
+              <input class="form-check-input" type="checkbox" id="com-privada">
+              <label class="form-check-label fw-semibold" for="com-privada">
+                Comunidade privada
+              </label>
+              <div class="form-text">
+                Em comunidades privadas, apenas membros visualizam as publicações internas.
+              </div>
+            </div>
+
+            <!-- Botões -->
+            <div class="d-flex justify-content-end align-items-center gap-2 pt-2 border-top">
+              <a href="{{ url_for('pages.comunidades') }}" class="btn btn-outline-secondary btn-sm px-3">Cancelar</a>
+              <button type="submit" class="btn btn-primary btn-sm px-4">Criar comunidade</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </div>
+  </div>
+{% endblock %}

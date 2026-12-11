@@ -3,97 +3,182 @@
 {% block title %}Nova Publicação — X4Good{% endblock %}
 
 {% block content %}
-  <section>
-    <h2>Criar Nova Publicação</h2>
-
-    <form id="form-criar-post">
-      <label for="conteudo">O que você quer compartilhar?</label>
-      <textarea id="conteudo" rows="4" maxlength="500" placeholder="Escreva sua publicação..." required autofocus></textarea>
-
-      <label for="hashtags">Hashtags (separadas por vírgula)</label>
-      <input id="hashtags" placeholder="ex.: python, grafos, x4good">
-
-      <label for="topico">Tópico / Categoria</label>
-      <input id="topico" placeholder="ex.: Tecnologia, Educação, Meio Ambiente">
-
-      <label for="marcados">Marcar usuários (usernames separados por vírgula)</label>
-      <input id="marcados" placeholder="ex.: felipe, ana">
-
-      <label for="comunidade_id">Comunidade (opcional)</label>
-      <select id="comunidade_id">
-        <option value="">Feed geral (sem comunidade)</option>
-        {% for c in comunidades %}
-          <option value="{{ c.id }}">{{ c.nome }}</option>
-        {% endfor %}
-      </select>
-
-      <fieldset class="campo-localizacao" data-prefixo="post">
-        <legend>Localização (opcional)</legend>
-        <label for="post-local-nome">Nome do local</label>
-        <input id="post-local-nome" placeholder="ex.: Campus do Pici - UFC" autocomplete="off">
-        <div id="post-local-sugestoes"></div>
-
-        <label for="post-local-cidade">Cidade / Estado</label>
-        <input id="post-local-cidade" placeholder="Preenchido ao selecionar ou digite manualmente">
-
-        <input type="hidden" id="post-local-lat">
-        <input type="hidden" id="post-local-lon">
-      </fieldset>
-
-      <label for="visibilidade">Visibilidade</label>
-      <select id="visibilidade">
-        <option value="publico">Público</option>
-        <option value="seguidores">Apenas seguidores</option>
-        <option value="privado">Privado</option>
-      </select>
-
-      <label for="idioma">Idioma</label>
-      <select id="idioma">
-        <option value="pt">Português</option>
-        <option value="en">Inglês</option>
-        <option value="es">Espanhol</option>
-      </select>
-
-      <!-- Mídia opcional -->
-      <fieldset>
-        <legend>Anexar Mídia (opcional)</legend>
-        <label for="midia_url">URL do arquivo</label>
-        <input id="midia_url" type="url" placeholder="https://...">
-
-        <label for="midia_tipo">Tipo de mídia</label>
-        <select id="midia_tipo">
-          <option value="jpeg">Imagem (JPEG/PNG)</option>
-          <option value="gif">GIF</option>
-          <option value="mp4">Vídeo (MP4)</option>
-        </select>
-      </fieldset>
-
-      <!-- Opção de Anúncio (:Post:Advertisement) -->
-      <fieldset>
-        <legend>Impulsionamento (opcional)</legend>
-        <label>
-          <input type="checkbox" id="eh_anuncio"> Publicar como anúncio patrocinado
-        </label>
-
-        <div id="campos-anuncio" hidden>
-          <label for="anuncio_titulo">Título do anúncio</label>
-          <input id="anuncio_titulo" placeholder="Título de destaque">
-
-          <label for="anuncio_url">URL de destino (link do botão)</label>
-          <input id="anuncio_url" type="url" placeholder="https://...">
-
-          <label for="anuncio_topico">Tópico alvo para recomendação</label>
-          <input id="anuncio_topico" placeholder="ex.: Tecnologia">
-
-          <label for="anuncio_expira">Expira em (opcional)</label>
-          <input id="anuncio_expira" type="datetime-local">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <section class="card shadow-sm">
+        <div class="card-header bg-white py-3">
+          <h2 class="h5 mb-0 fw-bold">Criar Nova Publicação</h2>
         </div>
-      </fieldset>
 
-      <div>
-        <button type="submit">Publicar</button>
-        <a href="{{ url_for('pages.dashboard') }}"><button type="button" class="secundario">Cancelar</button></a>
-      </div>
-    </form>
-  </section>
+        <div class="card-body">
+          <form id="form-criar-post">
+            <!-- Conteúdo principal -->
+            <div class="mb-3">
+              <label for="conteudo" class="form-label fw-semibold">O que você quer compartilhar?</label>
+              <textarea
+                id="conteudo"
+                class="form-control"
+                rows="4"
+                maxlength="500"
+                placeholder="Escreva sua publicação..."
+                required
+                autofocus
+              ></textarea>
+            </div>
+
+            <!-- Tópico e Hashtags -->
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label for="topico" class="form-label">Tópico / Categoria</label>
+                <input id="topico" class="form-control" placeholder="ex.: Tecnologia, Educação, Meio Ambiente">
+              </div>
+
+              <div class="col-md-6">
+                <label for="hashtags" class="form-label">Hashtags (separadas por vírgula)</label>
+                <input id="hashtags" class="form-control" placeholder="ex.: python, grafos, x4good">
+              </div>
+            </div>
+
+            <!-- Comunidade e Marcações -->
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label for="comunidade_id" class="form-label">Comunidade (opcional)</label>
+                <select id="comunidade_id" class="form-select">
+                  <option value="">Feed geral (sem comunidade)</option>
+                  {% for c in comunidades %}
+                    <option value="{{ c.id }}">{{ c.nome }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="col-md-6">
+                <label for="marcados" class="form-label">Marcar usuários (separados por vírgula)</label>
+                <input id="marcados" class="form-control" placeholder="ex.: felipe, ana">
+              </div>
+            </div>
+
+            <!-- Localização -->
+            <fieldset class="campo-localizacao border rounded p-3 mb-3 bg-light-subtle" data-prefixo="post">
+              <legend class="float-none w-auto px-2 fs-6 fw-semibold text-muted mb-2">
+                Localização (opcional)
+              </legend>
+
+              <div class="row g-3">
+                <div class="col-md-6 position-relative">
+                  <label for="post-local-nome" class="form-label">Nome do local</label>
+                  <input
+                    id="post-local-nome"
+                    class="form-control"
+                    placeholder="ex.: Campus do Pici - UFC"
+                    autocomplete="off"
+                  >
+                  <div id="post-local-sugestoes" class="list-group shadow-sm mt-1"></div>
+                </div>
+
+                <div class="col-md-6">
+                  <label for="post-local-cidade" class="form-label">Cidade / Estado</label>
+                  <input
+                    id="post-local-cidade"
+                    class="form-control"
+                    placeholder="Preenchido ao selecionar ou digite manualmente"
+                  >
+                </div>
+              </div>
+
+              <input type="hidden" id="post-local-lat">
+              <input type="hidden" id="post-local-lon">
+            </fieldset>
+
+            <!-- Visibilidade e Idioma -->
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label for="visibilidade" class="form-label">Visibilidade</label>
+                <select id="visibilidade" class="form-select">
+                  <option value="publico">Público</option>
+                  <option value="seguidores">Apenas seguidores</option>
+                  <option value="privado">Privado</option>
+                </select>
+              </div>
+
+              <div class="col-md-6">
+                <label for="idioma" class="form-label">Idioma</label>
+                <select id="idioma" class="form-select">
+                  <option value="pt">Português</option>
+                  <option value="en">Inglês</option>
+                  <option value="es">Espanhol</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Anexar Mídia -->
+            <fieldset class="border rounded p-3 mb-3">
+              <legend class="float-none w-auto px-2 fs-6 fw-semibold text-muted mb-2">
+                Anexar Mídia (opcional)
+              </legend>
+
+              <div class="row g-3">
+                <div class="col-md-8">
+                  <label for="midia_url" class="form-label">URL do arquivo</label>
+                  <input id="midia_url" type="url" class="form-control" placeholder="https://...">
+                </div>
+
+                <div class="col-md-4">
+                  <label for="midia_tipo" class="form-label">Tipo de mídia</label>
+                  <select id="midia_tipo" class="form-select">
+                    <option value="jpeg">Imagem (JPEG/PNG)</option>
+                    <option value="gif">GIF</option>
+                    <option value="mp4">Vídeo (MP4)</option>
+                  </select>
+                </div>
+              </div>
+            </fieldset>
+
+            <!-- Impulsionamento / Anúncio -->
+            <fieldset class="border border-warning-subtle rounded p-3 mb-4 bg-warning-subtle bg-opacity-10">
+              <legend class="float-none w-auto px-2 fs-6 fw-semibold text-muted mb-2">
+                Impulsionamento (opcional)
+              </legend>
+
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="eh_anuncio">
+                <label class="form-check-label fw-semibold" for="eh_anuncio">
+                  Publicar como anúncio patrocinado
+                </label>
+              </div>
+
+              <div id="campos-anuncio" class="mt-3 pt-3 border-top" hidden>
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label for="anuncio_titulo" class="form-label">Título do anúncio</label>
+                    <input id="anuncio_titulo" class="form-control" placeholder="Título de destaque">
+                  </div>
+
+                  <div class="col-md-6">
+                    <label for="anuncio_url" class="form-label">URL de destino (link do botão)</label>
+                    <input id="anuncio_url" type="url" class="form-control" placeholder="https://...">
+                  </div>
+
+                  <div class="col-md-6">
+                    <label for="anuncio_topico" class="form-label">Tópico alvo para recomendação</label>
+                    <input id="anuncio_topico" class="form-control" placeholder="ex.: Tecnologia">
+                  </div>
+
+                  <div class="col-md-6">
+                    <label for="anuncio_expira" class="form-label">Expira em (opcional)</label>
+                    <input id="anuncio_expira" type="datetime-local" class="form-control">
+                  </div>
+                </div>
+              </div>
+            </fieldset>
+
+            <!-- Botões -->
+            <div class="d-flex justify-content-end gap-2">
+              <a href="{{ url_for('pages.dashboard') }}" class="btn btn-outline-secondary">Cancelar</a>
+              <button type="submit" class="btn btn-primary px-4">Publicar</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </div>
+  </div>
 {% endblock %}

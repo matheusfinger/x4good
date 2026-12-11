@@ -3,147 +3,140 @@
 {% block title %}Eventos — X4Good{% endblock %}
 
 {% block content %}
-  <!-- Criar Novo Evento -->
-  <section>
-    <h2>Criar Novo Evento On-line</h2>
-    <form id="form-criar-evento">
-      <label for="evt-nome">Nome do evento</label>
-      <input id="evt-nome" placeholder="ex.: Workshop de Grafos com Neo4j" required autofocus>
-
-      <label for="evt-data">Data e horário</label>
-      <input id="evt-data" type="datetime-local" required>
-
-      <fieldset class="campo-localizacao" data-prefixo="evt">
-        <legend>Localização (opcional)</legend>
-        <label for="evt-local-nome">Buscar local</label>
-        <input id="evt-local-nome" placeholder="Digite um lugar (ex.: Parque do Cocó, UFC...)" autocomplete="off">
-        <div id="evt-local-sugestoes"></div>
-
-        <label for="evt-local-cidade">Cidade / Estado</label>
-        <input id="evt-local-cidade" placeholder="Preenchido ao selecionar ou digite manualmente">
-
-        <input type="hidden" id="evt-local-lat">
-        <input type="hidden" id="evt-local-lon">
-
-      </fieldset>
-
-      <label for="evt-transmissao">Link da transmissão / sala (opcional)</label>
-      <input id="evt-transmissao" type="url" placeholder="https://meet.google.com/...">
-
-      <label for="evt-calendario">Link do Google Calendar (opcional)</label>
-      <input id="evt-calendario" type="url" placeholder="https://calendar.google.com/...">
-      
-      <label for="evt-imagem">URL da imagem de divulgação (opcional)</label>
-      <input id="evt-imagem" type="url" placeholder="https://...">
-
-      <label for="evt-comunidade">Comunidade organizadora (opcional)</label>
-      <select id="evt-comunidade">
-        <option value="">Evento geral (sem comunidade)</option>
-        {% for c in comunidades %}
-          <option value="{{ c.id }}">{{ c.nome }}</option>
-        {% endfor %}
-      </select>
-
-      <button type="submit">Criar evento</button>
-    </form>
-  </section>
-
-  <section>
-      <h2>Meus Eventos</h2>
-      {% if meus_eventos %}
-        <ul id="lista-meus-eventos">
-          {% for evt in meus_eventos %}
-            <li>
-              <a href="{{ url_for('pages.detalhe_evento', evento_id=evt.id) }}">
-                <strong>{{ evt.nome }}</strong>
-              </a>
-              <span> — {{ evt.data_evento | data_br(True) }}</span>
-              {% if evt.sou_organizador %}
-                <span>• <em>Organizador</em></span>
-              {% elif evt.meu_status %}
-                <span>• <em>{{ evt.meu_status | capitalize }}</em></span>
-              {% endif %}
-              {% if evt.descricao %}
-                <p>{{ evt.descricao }}</p>
-              {% endif %}
-              <small>
-                {{ evt.total_confirmados }} confirmado(s)
-                {% if evt.comunidade_nome %}
-                  • Comunidade: {{ evt.comunidade_nome }}
-                {% endif %}
-                {% if evt.local_nome %}
-                  • 📍 {{ evt.local_nome }}{% if evt.local_cidade %} ({{ evt.local_cidade }}){% endif %}
-                {% elif evt.link_transmissao %}
-                  • 🌐 Evento online
-                {% endif %}
-              </small>
-            </li>
-          {% endfor %}
-        </ul>
-
-        {% if tem_mais_meus %}
+  <div class="row justify-content-center">
+    <div class="col-lg-9">
+      <!-- Cabeçalho com botão de ação -->
+      <section class="card shadow-sm mb-4">
+        <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
           <div>
-            <button
-              type="button"
-              id="btn-mais-meus-eventos"
-              class="secundario"
-              data-offset="5"
-              onclick="carregarMaisMeusEventos()"
-            >
-              Carregar mais meus eventos
-            </button>
+            <h2 class="h5 mb-0 fw-bold">Eventos</h2>
+            <small class="text-muted">Acompanhe sua agenda confirmada ou descubra eventos da sua rede.</small>
           </div>
-        {% endif %}
-      {% else %}
-        <p>Você ainda não tem próximos eventos confirmados ou de interesse.</p>
-      {% endif %}
-    </section>
+          <a href="{{ url_for('pages.novo_evento') }}" class="btn btn-primary">+ Criar Evento</a>
+        </div>
+      </section>
 
-    <section>
-      <h2>Eventos Recomendados para Você</h2>
-      {% if eventos_recomendados %}
-        <ul id="lista-recomendados-eventos">
-          {% for evt in eventos_recomendados %}
-            <li>
-              <a href="{{ url_for('pages.detalhe_evento', evento_id=evt.id) }}">
-                <strong>{{ evt.nome }}</strong>
-              </a>
-              <span> — {{ evt.data_evento | data_br(True) }}</span>
-              {% if evt.descricao %}
-                <p>{{ evt.descricao }}</p>
-              {% endif %}
-              <small>
-                {% if evt.amigos_interessados > 0 %}
-                  {{ evt.amigos_interessados }} pessoa(s) que você segue vai(vão) participar •
-                {% elif evt.da_minha_comunidade > 0 %}
-                  Da comunidade {{ evt.comunidade_nome }} •
-                {% endif %}
-                {{ evt.total_confirmados }} confirmado(s)
-                {% if evt.local_nome %}
-                  • 📍 {{ evt.local_nome }}{% if evt.local_cidade %} ({{ evt.local_cidade }}){% endif %}
-                {% elif evt.link_transmissao %}
-                  • 🌐 Evento online
-                {% endif %}
-              </small>
-            </li>
-          {% endfor %}
-        </ul>
+      <!-- Meus Eventos -->
+      <section class="card shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+          <h2 class="h6 mb-0 fw-bold">Meus Eventos</h2>
+        </div>
 
-        {% if tem_mais_recomendados %}
-          <div>
-            <button
-              type="button"
-              id="btn-mais-recomendados-eventos"
-              class="secundario"
-              data-offset="5"
-              onclick="carregarMaisRecomendadosEventos()"
-            >
-              Carregar mais recomendações
-            </button>
-          </div>
-        {% endif %}
-      {% else %}
-        <p>Nenhuma recomendação de evento no momento. Use a busca acima para explorar eventos!</p>
-      {% endif %}
-    </section>
+        <div class="card-body">
+          {% if meus_eventos %}
+            <ul id="lista-meus-eventos" class="list-group list-group-flush">
+              {% for evt in meus_eventos %}
+                <li class="list-group-item px-0 py-3">
+                  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                    <div>
+                      <a href="{{ url_for('pages.detalhe_evento', evento_id=evt.id) }}" class="fw-bold text-decoration-none">
+                        {{ evt.nome }}
+                      </a>
+                      {% if evt.sou_organizador %}
+                        <span class="badge bg-primary-subtle text-primary-emphasis ms-1">Organizador</span>
+                      {% elif evt.meu_status %}
+                        <span class="badge bg-success-subtle text-success-emphasis ms-1">{{ evt.meu_status | capitalize }}</span>
+                      {% endif %}
+                    </div>
+
+                    <small class="text-muted fw-semibold">{{ evt.data_evento | data_br(True) }}</small>
+                  </div>
+
+                  {% if evt.descricao %}
+                    <p class="small text-muted mb-1 mt-1">{{ evt.descricao }}</p>
+                  {% endif %}
+
+                  <small class="text-muted d-block mt-1">
+                    {{ evt.total_confirmados }} confirmado(s)
+                    {% if evt.comunidade_nome %}
+                      • Comunidade: {{ evt.comunidade_nome }}
+                    {% endif %}
+                    {% if evt.local_nome %}
+                      • 📍 {{ evt.local_nome }}{% if evt.local_cidade %} ({{ evt.local_cidade }}){% endif %}
+                    {% elif evt.link_transmissao %}
+                      • 🌐 Evento online
+                    {% endif %}
+                  </small>
+                </li>
+              {% endfor %}
+            </ul>
+
+            {% if tem_mais_meus %}
+              <div class="d-grid mt-3">
+                <button
+                  type="button"
+                  id="btn-mais-meus-eventos"
+                  class="btn btn-outline-secondary btn-sm"
+                  data-offset="5"
+                  onclick="carregarMaisMeusEventos()"
+                >
+                  Carregar mais meus eventos
+                </button>
+              </div>
+            {% endif %}
+          {% else %}
+            <p class="text-muted mb-0">Você ainda não tem próximos eventos confirmados ou de interesse.</p>
+          {% endif %}
+        </div>
+      </section>
+
+      <!-- Eventos Recomendados -->
+      <section class="card shadow-sm">
+        <div class="card-header bg-white py-3">
+          <h2 class="h6 mb-0 fw-bold">Eventos Recomendados para Você</h2>
+        </div>
+
+        <div class="card-body">
+          {% if eventos_recomendados %}
+            <ul id="lista-recomendados-eventos" class="list-group list-group-flush">
+              {% for evt in eventos_recomendados %}
+                <li class="list-group-item px-0 py-3">
+                  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                    <a href="{{ url_for('pages.detalhe_evento', evento_id=evt.id) }}" class="fw-bold text-decoration-none">
+                      {{ evt.nome }}
+                    </a>
+                    <small class="text-muted fw-semibold">{{ evt.data_evento | data_br(True) }}</small>
+                  </div>
+
+                  {% if evt.descricao %}
+                    <p class="small text-muted mb-1 mt-1">{{ evt.descricao }}</p>
+                  {% endif %}
+
+                  <small class="text-muted d-block mt-1">
+                    {% if evt.amigos_interessados > 0 %}
+                      {{ evt.amigos_interessados }} seguido(s) vai(vão) participar •
+                    {% elif evt.da_minha_comunidade > 0 %}
+                      Da comunidade {{ evt.comunidade_nome }} •
+                    {% endif %}
+                    {{ evt.total_confirmados }} confirmado(s)
+                    {% if evt.local_nome %}
+                      • 📍 {{ evt.local_nome }}{% if evt.local_cidade %} ({{ evt.local_cidade }}){% endif %}
+                    {% elif evt.link_transmissao %}
+                      • 🌐 Evento online
+                    {% endif %}
+                  </small>
+                </li>
+              {% endfor %}
+            </ul>
+
+            {% if tem_mais_recomendados %}
+              <div class="d-grid mt-3">
+                <button
+                  type="button"
+                  id="btn-mais-recomendados-eventos"
+                  class="btn btn-outline-secondary btn-sm"
+                  data-offset="5"
+                  onclick="carregarMaisRecomendadosEventos()"
+                >
+                  Carregar mais recomendações
+                </button>
+              </div>
+            {% endif %}
+          {% else %}
+            <p class="text-muted mb-0">Nenhuma recomendação de evento no momento. Use a busca acima para explorar eventos!</p>
+          {% endif %}
+        </div>
+      </section>
+    </div>
+  </div>
 {% endblock %}

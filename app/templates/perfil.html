@@ -6,7 +6,7 @@
   <!-- Cabeçalho e Estatísticas do Perfil -->
   <section>
     <h2>{{ perfil.name }} <small>(@{{ perfil.username }})</small></h2>
-    <p><small>Membro desde {{ perfil.criado_em }}</small></p>
+    <p><small>Membro desde {{ perfil.criado_em | data_br }}</small></p>
     <p>
       <strong>{{ perfil.total_seguidores }}</strong> seguidores |
       <strong>{{ perfil.total_seguindo }}</strong> seguindo |

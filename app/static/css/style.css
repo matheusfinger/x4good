@@ -1,4 +1,4 @@
-/* Estilo simples do X4Good */
+/* Estilo complementar ao Bootstrap 5 — X4Good */
 * { box-sizing: border-box; }
 
 body {
@@ -8,36 +8,18 @@ body {
   color: #1f2933;
 }
 
-main { max-width: 1100px; margin: 20px auto; padding: 0 16px; }
-
-section {
+/* Mantido para telas ainda sem card do Bootstrap */
+section:not(.card) {
   background: #fff;
   border-radius: 8px;
   padding: 16px;
   margin-bottom: 16px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
-section h2 { margin: 0 0 12px; font-size: 1.1rem; }
+section:not(.card) h2 { margin: 0 0 12px; font-size: 1.1rem; }
 
-form { display: flex; flex-wrap: wrap; gap: 8px; }
-input, textarea {
-  flex: 1 1 180px;
-  padding: 8px 10px;
-  border: 1px solid #cbd2d9;
-  border-radius: 6px;
-  font-size: 1rem;
-}
-textarea { flex-basis: 100%; min-height: 70px; font-family: inherit; resize: vertical; }
-#motivo { width: 100%; margin-top: 8px; }
-#btn-atualizar { margin-top: 10px; }
-
-/* publicações */
-.publicacao { display: block; }
-.publicacao .autor { font-weight: 600; }
-.publicacao .data, .publicacao .tags { color: #52606d; font-size: 0.85rem; font-weight: normal; }
-.publicacao p { margin: 4px 0; white-space: pre-wrap; }
-
-button {
+/* Mantido apenas para botões antigos que não usam .btn do Bootstrap */
+button:not(.btn):not(.btn-close) {
   padding: 8px 14px;
   border: 0;
   border-radius: 6px;
@@ -46,28 +28,30 @@ button {
   font-size: 0.95rem;
   cursor: pointer;
 }
-button:hover { opacity: 0.9; }
-button.secundario { background: #52606d; }
-button.perigo { background: #d64545; }
+button:not(.btn):not(.btn-close):hover { opacity: 0.9; }
+button:not(.btn).secundario { background: #52606d; }
+button:not(.btn).perigo { background: #d64545; }
 
+/* Mensagens dinâmicas do app.js */
 #aviso { padding: 10px 14px; border-radius: 6px; margin: 0 0 16px; }
 #aviso.ok { background: #d9f5e5; color: #14532d; }
 #aviso.erro { background: #fde2e2; color: #7f1d1d; }
 
-ul { list-style: none; padding: 0; margin: 12px 0 0; }
-li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 0;
-  border-top: 1px solid #e4e7eb;
+/* Autocomplete de localização */
+.campo-localizacao { position: relative; }
+#post-local-sugestoes,
+#com-local-sugestoes,
+#evt-local-sugestoes {
+  position: absolute;
+  z-index: 1050;
+  width: 100%;
+  max-height: 220px;
+  overflow-y: auto;
 }
-li span { flex: 1 1 100%; font-weight: 600; }
-li button { padding: 5px 10px; font-size: 0.85rem; }
 
 [hidden] { display: none !important; }
 
+/* Layout de duas colunas usado em comunidade_detalhe e evento_detalhe */
 .dashboard-layout {
   display: grid;
   grid-template-columns: 280px 1fr;
@@ -77,7 +61,7 @@ li button { padding: 5px 10px; font-size: 0.85rem; }
 
 .dashboard-sidebar {
   position: sticky;
-  top: 1rem;
+  top: 5rem;
 }
 
 @media (max-width: 768px) {

@@ -69,7 +69,7 @@ def dashboard():
                c.descricao AS descricao
         ORDER BY c.nome ASC
     """, {"eu": usuario_logado})
-    
+
     eventos = db.query("""
         MATCH (eu:User {username: $eu})-[r:PARTICIPA_DE {status: "confirmado"}]->(e:Event)
         WHERE e.data_evento >= datetime()
@@ -264,6 +264,13 @@ def comunidades():
         tem_mais_recomendadas=tem_mais_recomendadas,
     )
 
+@pages_bp.route("/comunidades/nova", methods=["GET"])
+@login_obrigatorio
+def nova_comunidade():
+    return render_template(
+        "criar_comunidade.html",
+        usuario=session["usuario"],
+    )
 
 @pages_bp.route("/comunidades/mais-minhas", methods=["GET"])
 @login_obrigatorio
@@ -381,6 +388,19 @@ def eventos():
         tem_mais_recomendados=tem_mais_recomendados,
     )
 
+@pages_bp.route("/eventos/novo", methods=["GET"])
+@login_obrigatorio
+def novo_evento():
+    comunidades = db.query("""
+        MATCH (c:Community)
+        RETURN c.id AS id, c.nome AS nome
+        ORDER BY c.nome ASC
+    """)
+    return render_template(
+        "criar_evento.html",
+        usuario=session["usuario"],
+        comunidades=comunidades,
+    )
 
 @pages_bp.route("/eventos/mais-meus", methods=["GET"])
 @login_obrigatorio
