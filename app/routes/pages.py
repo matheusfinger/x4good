@@ -59,7 +59,7 @@ def verificar_dispositivo():
 @pages_bp.route("/dashboard", methods=["GET"])
 @login_obrigatorio
 def dashboard():
-    usuario_logado = session["usuario"]["username"]
+    usuario_logado = session["usuario"]["nome_usuario"]
     posts, tem_mais = buscar_feed_paginado(usuario_logado, offset=0, limit=5)
 
     comunidades = db.query("""
@@ -96,7 +96,7 @@ def dashboard():
 @pages_bp.route("/dashboard/mais-posts", methods=["GET"])
 @login_obrigatorio
 def mais_posts():
-    usuario_logado = session["usuario"]["username"]
+    usuario_logado = session["usuario"]["nome_usuario"]
     offset = max(0, request.args.get("offset", default=0, type=int))
     limit = 5
 
@@ -125,7 +125,7 @@ def novo_post():
 @pages_bp.route("/perfil/<username>", methods=["GET"])
 @login_obrigatorio
 def perfil(username):
-    usuario_logado = session["usuario"]["username"]
+    usuario_logado = session["usuario"]["nome_usuario"]
 
     dados_perfil = db.query("""
         MATCH (u:User {username: $username})
@@ -293,7 +293,7 @@ def buscar_comunidades_recomendadas_paginadas(usuario_logado, offset=0, limit=5)
 @pages_bp.route("/comunidades", methods=["GET"])
 @login_obrigatorio
 def comunidades():
-    usuario_logado = session["usuario"]["username"]
+    usuario_logado = session["usuario"]["nome_usuario"]
     minhas, tem_mais_minhas = buscar_minhas_comunidades_paginadas(usuario_logado, offset=0, limit=5)
     recomendadas, tem_mais_recomendadas = buscar_comunidades_recomendadas_paginadas(usuario_logado, offset=0, limit=5)
 
@@ -317,7 +317,7 @@ def nova_comunidade():
 @pages_bp.route("/comunidades/mais-minhas", methods=["GET"])
 @login_obrigatorio
 def mais_minhas_comunidades():
-    usuario_logado = session["usuario"]["username"]
+    usuario_logado = session["usuario"]["nome_usuario"]
     offset = max(0, request.args.get("offset", default=0, type=int))
     limit = 5
 
@@ -332,7 +332,7 @@ def mais_minhas_comunidades():
 @pages_bp.route("/comunidades/mais-recomendadas", methods=["GET"])
 @login_obrigatorio
 def mais_comunidades_recomendadas():
-    usuario_logado = session["usuario"]["username"]
+    usuario_logado = session["usuario"]["nome_usuario"]
     offset = max(0, request.args.get("offset", default=0, type=int))
     limit = 5
 
@@ -417,7 +417,7 @@ def buscar_eventos_recomendados_paginados(usuario_logado, offset=0, limit=5):
 @pages_bp.route("/eventos", methods=["GET"])
 @login_obrigatorio
 def eventos():
-    usuario_logado = session["usuario"]["username"]
+    usuario_logado = session["usuario"]["nome_usuario"]
     meus, tem_mais_meus = buscar_meus_eventos_paginados(usuario_logado, offset=0, limit=5)
     recomendados, tem_mais_recomendados = buscar_eventos_recomendados_paginados(usuario_logado, offset=0, limit=5)
 
@@ -447,7 +447,7 @@ def novo_evento():
 @pages_bp.route("/eventos/mais-meus", methods=["GET"])
 @login_obrigatorio
 def mais_meus_eventos():
-    usuario_logado = session["usuario"]["username"]
+    usuario_logado = session["usuario"]["nome_usuario"]
     offset = max(0, request.args.get("offset", default=0, type=int))
     limit = 5
 
@@ -462,7 +462,7 @@ def mais_meus_eventos():
 @pages_bp.route("/eventos/mais-recomendados", methods=["GET"])
 @login_obrigatorio
 def mais_eventos_recomendados():
-    usuario_logado = session["usuario"]["username"]
+    usuario_logado = session["usuario"]["nome_usuario"]
     offset = max(0, request.args.get("offset", default=0, type=int))
     limit = 5
 
@@ -481,7 +481,7 @@ def buscar():
         tipo = "usuarios"
 
     q = (request.args.get("q") or "").strip()
-    usuario_logado = session["usuario"]["username"]
+    usuario_logado = session["usuario"]["nome_usuario"]
     resultados = []
 
     if q:
@@ -545,7 +545,7 @@ def buscar():
 @pages_bp.route("/comunidades/<comunidade_id>/painel", methods=["GET"])
 @login_obrigatorio
 def detalhe_comunidade(comunidade_id):
-    usuario_logado = session["usuario"]["username"]
+    usuario_logado = session["usuario"]["nome_usuario"]
 
     dados = db.query("""
         MATCH (c:Community {id: $comunidade_id})
@@ -629,7 +629,7 @@ def detalhe_comunidade(comunidade_id):
 @pages_bp.route("/eventos/<evento_id>/painel", methods=["GET"])
 @login_obrigatorio
 def detalhe_evento(evento_id):
-    usuario_logado = session["usuario"]["username"]
+    usuario_logado = session["usuario"]["nome_usuario"]
 
     dados = db.query("""
         MATCH (criador:User)-[:CRIOU_EVENTO]->(e:Event {id: $evento_id})
@@ -686,7 +686,7 @@ def detalhe_evento(evento_id):
 @pages_bp.route("/eventos/<evento_id>/editar", methods=["GET"])
 @login_obrigatorio
 def pagina_editar_evento(evento_id):
-    usuario_logado = session["usuario"]["username"]
+    usuario_logado = session["usuario"]["nome_usuario"]
     dados = db.query("""
         MATCH (u:User {username: $username})-[:CRIOU_EVENTO]->(e:Event {id: $evento_id})
         OPTIONAL MATCH (e)-[:NA_COMUNIDADE|DA_COMUNIDADE]->(c:Community)
@@ -885,7 +885,7 @@ def buscar_feed_paginado(usuario_logado, offset=0, limit=5):
 @pages_bp.route("/perfil/editar", methods=["GET"])
 @login_obrigatorio
 def editar_perfil():
-    usuario_logado = session["usuario"]["username"]
+    usuario_logado = session["usuario"]["nome_usuario"]
     dados = db.query("""
         MATCH (u:User {username: $username})
         RETURN u.id AS id,
@@ -907,7 +907,7 @@ def editar_perfil():
 @pages_bp.route("/posts/<post_id>/editar", methods=["GET"])
 @login_obrigatorio
 def pagina_editar_post(post_id):
-    usuario_logado = session["usuario"]["username"]
+    usuario_logado = session["usuario"]["nome_usuario"]
     dados = db.query("""
         MATCH (u:User {username: $username})-[:PUBLICOU]->(p:Post {id: $post_id})
         OPTIONAL MATCH (p)-[:TEM_TOPICO]->(t:Topic)
@@ -932,7 +932,7 @@ def pagina_editar_post(post_id):
 @pages_bp.route("/comunidades/<comunidade_id>/editar", methods=["GET"])
 @login_obrigatorio
 def pagina_editar_comunidade(comunidade_id):
-    usuario_logado = session["usuario"]["username"]
+    usuario_logado = session["usuario"]["nome_usuario"]
     dados = db.query("""
         MATCH (u:User {username: $username})-[:MEMBRO_DE {papel: "admin"}]->(c:Community {id: $comunidade_id})
         OPTIONAL MATCH (c)-[:TEM_SEDE_EM]->(loc:Location)

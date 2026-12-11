@@ -114,7 +114,7 @@ def criar_usuario():
 
     resultado = db.query(
         """CREATE (usuario:User {id: $id, username: $nome_usuario, name: $nome, created_at: datetime()})
-           RETURN usuario.id AS id, usuario.username AS username, usuario.name AS name""",
+           RETURN usuario.id AS id, usuario.username AS nome_usuario, usuario.name AS nome""",
         {"id": str(uuid.uuid4()), "nome_usuario": nomes_usuario, "nome": nome},
     )
 
@@ -146,7 +146,7 @@ def login():
         return redirect(url_for("pages.login"))
 
     resultado = db.query(
-        "MATCH (usuario:User {username: $username}) RETURN usuario.id AS id, usuario.username AS username, usuario.name AS name",
+        "MATCH (usuario:User {username: $username}) RETURN usuario.id AS id, usuario.username AS nome_usuario, usuario.name AS nome",
         {"username": username},
     )
 
@@ -217,7 +217,7 @@ def verificar_dispositivo():
 
     session.pop("verificacao_pendente", None)
     session["usuario"] = usuario
-    gravar_dispositivo_usuario(usuario["username"], device_id)
+    gravar_dispositivo_usuario(usuario["nome_usuario"], device_id)
 
     flash(f"Dispositivo '{pendente['nome_dispositivo']}' verificado com sucesso!", "sucesso")
     resp = make_response(redirect(url_for("pages.dashboard")))
@@ -278,7 +278,7 @@ def atualizar_perfil(nome_usuario_atual):
         "nome_usuario_novo": nome_usuario_novo,
     })
     if resultado:
-        if "usuario" in session and session["usuario"]["username"] == nome_usuario_atual:
+        if "usuario" in session and session["usuario"]["nome_usuario"] == nome_usuario_atual:
             session["usuario"] = resultado[0]
         return {"mensagem": "Atualizado com sucesso"}
     else:

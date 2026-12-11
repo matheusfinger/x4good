@@ -235,7 +235,7 @@
                         </small>
 
                         <div class="btn-group btn-group-sm" role="group">
-                          {% if post.autor == usuario.username %}
+                          {% if post.autor == usuario.nome_usuario %}
                             <a href="{{ url_for('pages.pagina_editar_post', post_id=post.id) }}" class="btn btn-outline-secondary">
                               Editar
                             </a>

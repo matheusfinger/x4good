@@ -213,7 +213,7 @@ def deletar_post(post_id):
 @posts_bp.route("/<post_id>", methods=["PUT"])
 def editar_post(post_id):
     dados = request.get_json(silent=True) or {}
-    username = (dados.get("nome_usuario") or session.get("usuario", {}).get("username") or "").strip()
+    username = (dados.get("nome_usuario") or session.get("usuario", {}).get("nome_usuario") or "").strip()
     conteudo = (dados.get("conteudo") or "").strip()
     visibilidade = (dados.get("visibilidade") or "publico").strip()
     topico = (dados.get("topico") or "").strip()
@@ -266,7 +266,7 @@ def editar_post(post_id):
 @posts_bp.route("/<post_id>", methods=["DELETE"])
 def excluir_post(post_id):
     dados = request.get_json(silent=True) or {}
-    username = (dados.get("nome_usuario") or session.get("usuario", {}).get("username") or "").strip()
+    username = (dados.get("nome_usuario") or session.get("usuario", {}).get("nome_usuario") or "").strip()
 
     if not username:
         return jsonify({"erro": "Usuário não autenticado."}), 401

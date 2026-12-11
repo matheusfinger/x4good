@@ -146,7 +146,7 @@ def cancelar_participacao(evento_id):
 @eventos_bp.route("/<evento_id>", methods=["PUT"])
 def editar_evento(evento_id):
     dados = request.get_json(silent=True) or {}
-    username = (dados.get("nome_usuario") or session.get("usuario", {}).get("username") or "").strip()
+    username = (dados.get("nome_usuario") or session.get("usuario", {}).get("nome_usuario") or "").strip()
     nome = (dados.get("nome") or "").strip()
     descricao = (dados.get("descricao") or "").strip()
     data_evento = (dados.get("data_evento") or "").strip()
@@ -220,7 +220,7 @@ def editar_evento(evento_id):
 @eventos_bp.route("/<evento_id>", methods=["DELETE"])
 def excluir_evento(evento_id):
     dados = request.get_json(silent=True) or {}
-    username = (dados.get("nome_usuario") or session.get("usuario", {}).get("username") or "").strip()
+    username = (dados.get("nome_usuario") or session.get("usuario", {}).get("nome_usuario") or "").strip()
 
     if not username:
         return jsonify({"erro": "Usuário não autenticado."}), 401

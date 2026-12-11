@@ -208,7 +208,7 @@ def registrar_visualizacao(post_id):
 @interacoes_bp.route("/comentarios/<comentario_id>", methods=["DELETE"])
 def excluir_comentario(comentario_id):
     dados = request.get_json(silent=True) or {}
-    username = (dados.get("nome_usuario") or session.get("usuario", {}).get("username") or "").strip()
+    username = (dados.get("nome_usuario") or session.get("usuario", {}).get("nome_usuario") or "").strip()
 
     if not username:
         return jsonify({"erro": "Usuário não autenticado."}), 401

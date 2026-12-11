@@ -98,7 +98,7 @@
             </div>
 
             <!-- Ações do Organizador -->
-            {% if evento.criador == usuario.username %}
+            {% if evento.criador == usuario.nome_usuario %}
               <div class="d-grid gap-2 mt-3 pt-3 border-top">
                 <a href="{{ url_for('pages.pagina_editar_evento', evento_id=evento.id) }}" class="btn btn-outline-primary btn-sm">
                   Editar evento

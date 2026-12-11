@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Dashboard — X4Good{% endblock %}
+{% block title %}Início — X4Good{% endblock %}
 
 {% block content %}
   <div class="row g-4">
@@ -69,7 +69,7 @@
       <section class="card shadow-sm mb-4">
         <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
           <div>
-            <h2 class="h5 mb-0">Olá, {{ usuario.name }}!</h2>
+            <h2 class="h5 mb-0">Olá, {{ usuario.nome }}!</h2>
             <small class="text-muted">Compartilhe novidades com seus amigos e comunidades.</small>
           </div>
           <a href="{{ url_for('pages.novo_post') }}" class="btn btn-primary">+ Criar Publicação</a>
@@ -191,7 +191,7 @@
                         </small>
 
                         <div class="btn-group btn-group-sm" role="group">
-                          {% if post.autor == usuario.username %}
+                          {% if post.autor == usuario.nome_usuario %}
                             <a href="{{ url_for('pages.pagina_editar_post', post_id=post.id) }}" class="btn btn-outline-secondary">
                               Editar
                             </a>

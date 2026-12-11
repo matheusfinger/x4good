@@ -154,7 +154,7 @@ def listar_posts_comunidade(comunidade_id):
 @comunidades_bp.route("/<comunidade_id>", methods=["PUT"])
 def editar_comunidade(comunidade_id):
     dados = request.get_json(silent=True) or {}
-    username = (dados.get("nome_usuario") or session.get("usuario", {}).get("username") or "").strip()
+    username = (dados.get("nome_usuario") or session.get("usuario", {}).get("nome_usuario") or "").strip()
     nome = (dados.get("nome") or "").strip()
     descricao = (dados.get("descricao") or "").strip()
     icone_url = (dados.get("icone_url") or "").strip()
@@ -212,7 +212,7 @@ def editar_comunidade(comunidade_id):
 @comunidades_bp.route("/<comunidade_id>", methods=["DELETE"])
 def excluir_comunidade(comunidade_id):
     dados = request.get_json(silent=True) or {}
-    username = (dados.get("nome_usuario") or session.get("usuario", {}).get("username") or "").strip()
+    username = (dados.get("nome_usuario") or session.get("usuario", {}).get("nome_usuario") or "").strip()
 
     if not username:
         return jsonify({"erro": "Usuário não autenticado."}), 401

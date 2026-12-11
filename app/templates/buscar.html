@@ -22,7 +22,7 @@
               <a href="{{ url_for('pages.perfil', username=u.username) }}">
                 <strong>{{ u.name }}</strong> (@{{ u.username }})
               </a>
-              {% if u.username != usuario.username %}
+              {% if u.username != usuario.nome_usuario %}
                 {% if u.segue %}
                   <span>• Seguindo</span>
                 {% else %}

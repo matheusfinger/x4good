@@ -199,6 +199,10 @@ if (formCriarPost) {
   formCriarPost.addEventListener("submit", async (e) => {
     e.preventDefault();
 
+    // Impede que cliques repetidos criem a mesma publicação várias vezes
+    const botao = formCriarPost.querySelector('button[type="submit"]');
+    if (botao.disabled) return;
+
     const hashtags = $("hashtags").value
       .split(",")
       .map((t) => t.trim().replace(/^#/, ""))
@@ -229,10 +233,15 @@ if (formCriarPost) {
       expira_em: $("anuncio_expira").value || null,
     };
 
+    botao.disabled = true;
+    botao.textContent = "Publicando...";
+
     const { ok, dados } = await chamar("POST", "/posts/", payload);
     if (ok) {
       window.location.href = "/dashboard";
     } else {
+      botao.disabled = false;
+      botao.textContent = "Publicar";
       mostrarMensagem(dados.erro || "Erro ao criar publicação.", false);
     }
   });
@@ -270,7 +279,7 @@ if (formEditarPerfil) {
     });
 
     if (ok) {
-      const usuarioDestino = dados.usuario?.username || novoUsuario || USUARIO_ATUAL;
+      const usuarioDestino = dados.usuario?.nome_usuario || usuarioNovo || USUARIO_ATUAL;
       window.location.href = `/perfil/${encodeURIComponent(usuarioDestino)}`;
     } else {
       mostrarMensagem(dados.erro || "Erro ao atualizar perfil.", false);
@@ -852,7 +861,8 @@ async function seguirSugestao(alvoUsername, botao) {
   botao.disabled = true;
   const { ok, dados } = await chamar(
     "POST",
-    `/users/${encodeURIComponent(USUARIO_ATUAL)}/seguir/${encodeURIComponent(alvoUsername)}`
+    `/users/${encodeURIComponent(alvoUsername)}/seguir`,
+    { nome_usuario: USUARIO_ATUAL, origem: "sugestao" }
   );
   if (ok) {
     botao.textContent = "Seguindo";
