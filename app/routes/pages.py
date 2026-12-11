@@ -1,7 +1,8 @@
 from datetime import datetime
 from functools import wraps
-from flask import Blueprint, flash, redirect, render_template, request, session, url_for
+from flask import Blueprint, flash, redirect, render_template, request, session, url_for, jsonify
 from app.db import db
+from app.routes.recommendations import recomendar_amigos, recomendar_comunidades, recomendar_eventos
 
 
 pages_bp = Blueprint("pages", __name__)
@@ -59,58 +60,7 @@ def verificar_dispositivo():
 @login_obrigatorio
 def dashboard():
     usuario_logado = session["usuario"]["username"]
-
-    posts = db.query("""
-        MATCH (eu:User {username: $eu})
-        MATCH (u:User)-[:PUBLICOU]->(p:Post)
-        OPTIONAL MATCH (p)-[:NA_COMUNIDADE]->(c:Community)
-        WITH eu, u, p, c
-        WHERE NOT (eu)-[:SILENCIOU]->(u)
-          AND NOT (eu)-[:BLOQUEOU]->(u)
-          AND NOT (u)-[:BLOQUEOU]->(eu)
-          AND (p.visibilidade <> "privado" OR u.username = $eu)
-          AND (
-            (c IS NOT NULL AND (eu)-[:MEMBRO_DE]->(c))
-            OR
-            (c IS NULL AND (u.username = $eu OR (eu)-[:AMIGO_DE]-(u)))
-          )
-        OPTIONAL MATCH (p)-[:EM_LOCAL]->(loc:Location)
-        OPTIONAL MATCH (p)-[:TEM_TOPICO]->(t:Topic)
-        OPTIONAL MATCH (p)-[:TEM_HASHTAG]->(h:Hashtag)
-        OPTIONAL MATCH (p)-[rm:TEM_MIDIA]->(m:Media)
-        OPTIONAL MATCH (marc:User)-[:MARCADO_EM]->(p)
-        OPTIONAL MATCH (cm:Comment)-[:EM_POST]->(p)
-        OPTIONAL MATCH (:User)-[cu:CURTIU]->(p)
-        OPTIONAL MATCH (:User)-[comp:COMPARTILHOU]->(p)
-        WITH u, p, c, t, loc,
-             collect(DISTINCT h.nome) AS hashtags,
-             collect(DISTINCT marc.username) AS marcados,
-             collect(DISTINCT {id: m.id, url: m.url, tipo: m.tipo, ordem: rm.ordem}) AS midias,
-             count(DISTINCT cm) AS total_comentarios,
-             count(DISTINCT cu) AS total_curtidas,
-             count(DISTINCT comp) AS total_compartilhamentos
-        RETURN p.id AS id,
-               p.conteudo AS conteudo,
-               toString(p.data_criacao) AS data_criacao,
-               u.username AS autor,
-               c.nome AS comunidade,
-               t.nome AS topico,
-               hashtags,
-               marcados,
-               [m IN midias WHERE m.id IS NOT NULL] AS midias,
-               total_comentarios,
-               total_curtidas,
-               total_compartilhamentos,
-               "Advertisement" IN labels(p) AS eh_anuncio,
-               p.titulo AS titulo_anuncio,
-               p.url_destino AS url_destino,
-               loc.nome AS local_nome,
-               loc.cidade AS local_cidade,
-               loc.latitude AS local_lat,
-               loc.longitude AS local_lon
-        ORDER BY data_criacao DESC
-        LIMIT 20
-    """, {"eu": usuario_logado})
+    posts, tem_mais = buscar_feed_paginado(usuario_logado, offset=0, limit=5)
 
     comunidades = db.query("""
         MATCH (eu:User {username: $eu})-[:MEMBRO_DE]->(c:Community)
@@ -132,13 +82,33 @@ def dashboard():
         ORDER BY e.data_evento ASC
     """, {"eu": usuario_logado})
 
+    sugestoes_amigos = recomendar_amigos(usuario_logado).get("recomendacoes", [])
+
     return render_template(
         "dashboard.html",
         usuario=session["usuario"],
         posts=posts,
+        tem_mais=tem_mais,
         comunidades=comunidades,
         eventos=eventos,
+        sugestoes_amigos=sugestoes_amigos
     )
+
+
+@pages_bp.route("/dashboard/mais-posts", methods=["GET"])
+@login_obrigatorio
+def mais_posts():
+    usuario_logado = session["usuario"]["username"]
+    offset = max(0, request.args.get("offset", default=0, type=int))
+    limit = 5
+
+    posts, tem_mais = buscar_feed_paginado(usuario_logado, offset=offset, limit=limit)
+
+    return jsonify({
+        "posts": posts,
+        "tem_mais": tem_mais,
+        "proximo_offset": offset + limit,
+    })
 
 @pages_bp.route("/posts/novo", methods=["GET"])
 @login_obrigatorio
@@ -232,35 +202,99 @@ def perfil(username):
         dispositivo_atual_id=dispositivo_atual_id,
     )
 
-@pages_bp.route("/comunidades/painel", methods=["GET"])
-@login_obrigatorio
-def comunidades():
-    busca = (request.args.get("busca") or "").strip()
-    usuario_logado = session["usuario"]["username"]
-
-    lista = db.query("""
-        MATCH (c:Community)
-        WHERE $busca = "" OR toLower(c.nome) CONTAINS toLower($busca)
+def buscar_minhas_comunidades_paginadas(usuario_logado, offset=0, limit=5):
+    comunidades = db.query("""
+        MATCH (eu:User {username: $eu})-[m_eu:MEMBRO_DE]->(c:Community)
         OPTIONAL MATCH (m:User)-[:MEMBRO_DE]->(c)
-        OPTIONAL MATCH (p:Post)-[:NA_COMUNIDADE]->(c)
-        OPTIONAL MATCH (eu:User {username: $eu})
+        OPTIONAL MATCH (c)-[:TEM_SEDE_EM]->(loc:Location)
+        WITH c, loc, m_eu.papel AS meu_papel, count(DISTINCT m) AS total_membros
         RETURN c.id AS id,
                c.nome AS nome,
                c.descricao AS descricao,
-               c.icone_url AS icone_url,
-               c.privada AS privada,
-               count(DISTINCT m) AS total_membros,
-               count(DISTINCT p) AS total_posts,
-               EXISTS((eu)-[:MEMBRO_DE]->(c)) AS sou_membro
-        ORDER BY total_membros DESC, c.nome ASC
-    """, {"busca": busca, "eu": usuario_logado})
+               coalesce(c.privada, false) AS privada,
+               meu_papel,
+               total_membros,
+               loc.nome AS local_nome,
+               loc.cidade AS local_cidade
+        ORDER BY c.nome ASC
+        SKIP $offset
+        LIMIT $limit_mais_um
+    """, {"eu": usuario_logado, "offset": offset, "limit_mais_um": limit + 1})
+
+    tem_mais = len(comunidades) > limit
+    return comunidades[:limit], tem_mais
+
+
+def buscar_comunidades_recomendadas_paginadas(usuario_logado, offset=0, limit=5):
+    recomendadas = db.query("""
+        MATCH (eu:User {username: $eu})-[:SEGUE]->(amigo:User)-[:MEMBRO_DE]->(c:Community)
+        WHERE NOT (eu)-[:MEMBRO_DE]->(c)
+          AND coalesce(c.privada, false) = false
+        WITH c, count(DISTINCT amigo) AS seguidos_membros
+        OPTIONAL MATCH (m:User)-[:MEMBRO_DE]->(c)
+        OPTIONAL MATCH (c)-[:TEM_SEDE_EM]->(loc:Location)
+        WITH c, loc, seguidos_membros, count(DISTINCT m) AS total_membros
+        RETURN c.id AS id,
+               c.nome AS nome,
+               c.descricao AS descricao,
+               seguidos_membros,
+               total_membros,
+               loc.nome AS local_nome,
+               loc.cidade AS local_cidade
+        ORDER BY seguidos_membros DESC, total_membros DESC, c.nome ASC
+        SKIP $offset
+        LIMIT $limit_mais_um
+    """, {"eu": usuario_logado, "offset": offset, "limit_mais_um": limit + 1})
+
+    tem_mais = len(recomendadas) > limit
+    return recomendadas[:limit], tem_mais
+
+
+@pages_bp.route("/comunidades", methods=["GET"])
+@login_obrigatorio
+def comunidades():
+    usuario_logado = session["usuario"]["username"]
+    minhas, tem_mais_minhas = buscar_minhas_comunidades_paginadas(usuario_logado, offset=0, limit=5)
+    recomendadas, tem_mais_recomendadas = buscar_comunidades_recomendadas_paginadas(usuario_logado, offset=0, limit=5)
 
     return render_template(
         "comunidades.html",
         usuario=session["usuario"],
-        comunidades=lista,
-        busca=busca,
+        minhas_comunidades=minhas,
+        tem_mais_minhas=tem_mais_minhas,
+        comunidades_recomendadas=recomendadas,
+        tem_mais_recomendadas=tem_mais_recomendadas,
     )
+
+
+@pages_bp.route("/comunidades/mais-minhas", methods=["GET"])
+@login_obrigatorio
+def mais_minhas_comunidades():
+    usuario_logado = session["usuario"]["username"]
+    offset = max(0, request.args.get("offset", default=0, type=int))
+    limit = 5
+
+    lista, tem_mais = buscar_minhas_comunidades_paginadas(usuario_logado, offset=offset, limit=limit)
+    return jsonify({
+        "comunidades": lista,
+        "tem_mais": tem_mais,
+        "proximo_offset": offset + limit,
+    })
+
+
+@pages_bp.route("/comunidades/mais-recomendadas", methods=["GET"])
+@login_obrigatorio
+def mais_comunidades_recomendadas():
+    usuario_logado = session["usuario"]["username"]
+    offset = max(0, request.args.get("offset", default=0, type=int))
+    limit = 5
+
+    lista, tem_mais = buscar_comunidades_recomendadas_paginadas(usuario_logado, offset=offset, limit=limit)
+    return jsonify({
+        "comunidades": lista,
+        "tem_mais": tem_mais,
+        "proximo_offset": offset + limit,
+    })
 
 @pages_bp.route("/eventos/painel", methods=["GET"])
 @login_obrigatorio
@@ -293,12 +327,15 @@ def eventos():
         ORDER BY c.nome ASC
     """)
 
+    eventos_recomendados = recomendar_eventos(usuario_logado).get("recomendacoes", [])
+
     return render_template(
         "eventos.html",
         usuario=session["usuario"],
         eventos=lista_eventos,
         comunidades=comunidades,
         mostrar_todos=mostrar_todos,
+        eventos_recomendados=eventos_recomendados
     )
 
 @pages_bp.route("/buscar", methods=["GET"])
@@ -505,3 +542,132 @@ def detalhe_evento(evento_id):
         amigos_confirmados=amigos_confirmados,
         amigos_interessados=amigos_interessados,
     )
+
+def buscar_feed_paginado(usuario_logado, offset=0, limit=5):
+    # 1. Busca limit + 1 posts orgânicos (para saber se existe próxima página)
+    posts_organicos = db.query("""
+        MATCH (eu:User {username: $eu})
+        MATCH (u:User)-[:PUBLICOU]->(p:Post)
+        WHERE NOT "Advertisement" IN labels(p)
+        OPTIONAL MATCH (p)-[:NA_COMUNIDADE]->(c:Community)
+        WITH eu, u, p, c
+        WHERE NOT (eu)-[:SILENCIOU]->(u)
+          AND NOT (eu)-[:BLOQUEOU]->(u)
+          AND NOT (u)-[:BLOQUEOU]->(eu)
+          AND (p.visibilidade <> "privado" OR u.username = $eu)
+          AND (
+            (c IS NOT NULL AND (eu)-[:MEMBRO_DE]->(c))
+            OR
+            (c IS NULL AND (u.username = $eu OR (eu)-[:AMIGO_DE]-(u)))
+          )
+        OPTIONAL MATCH (p)-[:TEM_TOPICO]->(t:Topic)
+        OPTIONAL MATCH (p)-[:TEM_HASHTAG]->(h:Hashtag)
+        OPTIONAL MATCH (p)-[rm:TEM_MIDIA]->(m:Media)
+        OPTIONAL MATCH (p)-[:EM_LOCAL]->(loc:Location)
+        OPTIONAL MATCH (marc:User)-[:MARCADO_EM]->(p)
+        OPTIONAL MATCH (cm:Comment)-[:EM_POST]->(p)
+        OPTIONAL MATCH (:User)-[cu:CURTIU]->(p)
+        OPTIONAL MATCH (:User)-[comp:COMPARTILHOU]->(p)
+        WITH u, p, c, t, loc,
+             collect(DISTINCT h.nome) AS hashtags,
+             collect(DISTINCT marc.username) AS marcados,
+             collect(DISTINCT {id: m.id, url: m.url, tipo: m.tipo, ordem: rm.ordem}) AS midias,
+             count(DISTINCT cm) AS total_comentarios,
+             count(DISTINCT cu) AS total_curtidas,
+             count(DISTINCT comp) AS total_compartilhamentos
+        RETURN p.id AS id,
+               p.conteudo AS conteudo,
+               toString(p.data_criacao) AS data_criacao,
+               u.username AS autor,
+               c.nome AS comunidade,
+               t.nome AS topico,
+               loc.nome AS local_nome,
+               loc.cidade AS local_cidade,
+               loc.latitude AS local_lat,
+               loc.longitude AS local_lon,
+               hashtags,
+               marcados,
+               [m IN midias WHERE m.id IS NOT NULL] AS midias,
+               total_comentarios,
+               total_curtidas,
+               total_compartilhamentos,
+               false AS eh_anuncio,
+               null AS titulo_anuncio,
+               null AS url_destino
+        ORDER BY data_criacao DESC
+        SKIP $offset
+        LIMIT $limit_mais_um
+    """, {"eu": usuario_logado, "offset": offset, "limit_mais_um": limit + 1})
+
+    tem_mais = len(posts_organicos) > limit
+    posts_pagina = posts_organicos[:limit]
+
+    if not posts_pagina:
+        return [], False
+
+    # 2. Busca anúncios ativos, priorizando tópicos com os quais o usuário já interagiu
+    anuncios = db.query("""
+        MATCH (eu:User {username: $eu})
+        MATCH (u:User)-[:PUBLICOU]->(ad:Post:Advertisement)
+        WHERE (ad.expira_em IS NULL OR ad.expira_em >= datetime())
+          AND NOT (eu)-[:SILENCIOU]->(u)
+          AND NOT (eu)-[:BLOQUEOU]->(u)
+          AND NOT (u)-[:BLOQUEOU]->(eu)
+        OPTIONAL MATCH (eu)-[:CURTIU|PUBLICOU|VISUALIZOU]->(:Post)-[:TEM_TOPICO]->(t_int:Topic)
+        WITH eu, u, ad, collect(DISTINCT toLower(t_int.nome)) AS meus_topicos
+        WITH u, ad,
+             CASE
+               WHEN ad.topico_alvo IS NOT NULL AND toLower(ad.topico_alvo) IN meus_topicos THEN 1
+               ELSE 0
+             END AS relevancia
+        OPTIONAL MATCH (ad)-[:NA_COMUNIDADE]->(c:Community)
+        OPTIONAL MATCH (ad)-[:TEM_TOPICO]->(t:Topic)
+        OPTIONAL MATCH (ad)-[:TEM_HASHTAG]->(h:Hashtag)
+        OPTIONAL MATCH (ad)-[rm:TEM_MIDIA]->(m:Media)
+        OPTIONAL MATCH (ad)-[:EM_LOCAL]->(loc:Location)
+        OPTIONAL MATCH (marc:User)-[:MARCADO_EM]->(ad)
+        OPTIONAL MATCH (cm:Comment)-[:EM_POST]->(ad)
+        OPTIONAL MATCH (:User)-[cu:CURTIU]->(ad)
+        OPTIONAL MATCH (:User)-[comp:COMPARTILHOU]->(ad)
+        WITH u, ad, c, t, loc, relevancia,
+             collect(DISTINCT h.nome) AS hashtags,
+             collect(DISTINCT marc.username) AS marcados,
+             collect(DISTINCT {id: m.id, url: m.url, tipo: m.tipo, ordem: rm.ordem}) AS midias,
+             count(DISTINCT cm) AS total_comentarios,
+             count(DISTINCT cu) AS total_curtidas,
+             count(DISTINCT comp) AS total_compartilhamentos
+        RETURN ad.id AS id,
+               ad.conteudo AS conteudo,
+               toString(ad.data_criacao) AS data_criacao,
+               u.username AS autor,
+               c.nome AS comunidade,
+               t.nome AS topico,
+               loc.nome AS local_nome,
+               loc.cidade AS local_cidade,
+               loc.latitude AS local_lat,
+               loc.longitude AS local_lon,
+               hashtags,
+               marcados,
+               [m IN midias WHERE m.id IS NOT NULL] AS midias,
+               total_comentarios,
+               total_curtidas,
+               total_compartilhamentos,
+               true AS eh_anuncio,
+               ad.titulo AS titulo_anuncio,
+               ad.url_destino AS url_destino
+        ORDER BY relevancia DESC, data_criacao DESC
+        LIMIT 10
+    """, {"eu": usuario_logado})
+
+    # 3. Intercala 1 anúncio a cada 3 posts orgânicos (considerando a posição global)
+    feed_final = []
+    for idx, post in enumerate(posts_pagina):
+        feed_final.append(post)
+        posicao_global = offset + idx + 1
+        if posicao_global % 3 == 0 and anuncios:
+            indice_anuncio = ((posicao_global // 3) - 1) % len(anuncios)
+            feed_final.append(anuncios[indice_anuncio])
+
+    return feed_final, tem_mais
+
+

@@ -60,6 +60,30 @@
       {% endif %}
     </div>
 
+    {% if eventos_recomendados %}
+      <section>
+        <h2>Eventos recomendados para você</h2>
+        <ul>
+          {% for evt in eventos_recomendados %}
+            <li>
+              <a href="{{ url_for('pages.detalhe_evento', evento_id=evt.id) }}">
+                <strong>{{ evt.nome }}</strong>
+              </a>
+              <span> — {{ evt.data_evento | data_br(True) }}</span>
+              {% if evt.descricao %}<p>{{ evt.descricao }}</p>{% endif %}
+              <small>
+                {% if evt.amigos_interessados > 0 %}
+                  {{ evt.amigos_interessados }} pessoa(s) que você segue vai(vão) participar
+                {% else %}
+                  Relacionado a uma comunidade que você participa
+                {% endif %}
+              </small>
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+
     {% if eventos %}
       <ul>
         {% for e in eventos %}

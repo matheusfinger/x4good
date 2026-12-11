@@ -39,52 +39,92 @@
     </form>
   </section>
 
-  <!-- Buscar e Listar Comunidades -->
   <section>
-    <h2>Explorar Comunidades</h2>
-    <form id="form-filtrar-comunidades">
-      <input id="filtro-comunidade" value="{{ busca }}" placeholder="Buscar comunidade pelo nome...">
-      <button type="submit" class="secundario">Filtrar</button>
-      {% if busca %}
-        <a href="{{ url_for('pages.comunidades') }}"><button type="button" class="secundario">Limpar</button></a>
+      <h2>Minhas Comunidades</h2>
+      {% if minhas_comunidades %}
+        <ul id="lista-minhas-comunidades">
+          {% for com in minhas_comunidades %}
+            <li>
+              <a href="{{ url_for('pages.detalhe_comunidade', comunidade_id=com.id) }}">
+                <strong>{{ com.nome }}</strong>
+              </a>
+              {% if com.privada %}
+                <span><strong>[Privada]</strong></span>
+              {% endif %}
+              {% if com.meu_papel == "admin" %}
+                <span>• <em>Administrador</em></span>
+              {% endif %}
+              {% if com.descricao %}
+                <p>{{ com.descricao }}</p>
+              {% endif %}
+              <small>
+                {{ com.total_membros }} membro(s)
+                {% if com.local_nome %}
+                  • 📍 {{ com.local_nome }}{% if com.local_cidade %} ({{ com.local_cidade }}){% endif %}
+                {% endif %}
+              </small>
+            </li>
+          {% endfor %}
+        </ul>
+
+        {% if tem_mais_minhas %}
+          <div>
+            <button
+              type="button"
+              id="btn-mais-minhas"
+              class="secundario"
+              data-offset="5"
+              onclick="carregarMaisMinhasComunidades()"
+            >
+              Carregar mais minhas comunidades
+            </button>
+          </div>
+        {% endif %}
+      {% else %}
+        <p>Você ainda não participa de nenhuma comunidade.</p>
       {% endif %}
-    </form>
+    </section>
 
-    {% if comunidades %}
-      <ul>
-        {% for c in comunidades %}
-          <li>
-            <article>
-              <header>
-                {% if c.icone_url %}
-                  <img src="{{ c.icone_url }}" alt="Ícone de {{ c.nome }}" width="32" height="32">
+    <section>
+      <h2>Comunidades Recomendadas para Você</h2>
+      {% if comunidades_recomendadas %}
+        <ul id="lista-recomendadas-comunidades">
+          {% for com in comunidades_recomendadas %}
+            <li>
+              <a href="{{ url_for('pages.detalhe_comunidade', comunidade_id=com.id) }}">
+                <strong>{{ com.nome }}</strong>
+              </a>
+              {% if com.descricao %}
+                <p>{{ com.descricao }}</p>
+              {% endif %}
+              <small>
+                {{ com.seguidos_membros }} pessoa(s) que você segue participa(m) •
+                {{ com.total_membros }} membro(s)
+                {% if com.local_nome %}
+                  • 📍 {{ com.local_nome }}{% if com.local_cidade %} ({{ com.local_cidade }}){% endif %}
                 {% endif %}
-                <strong><a href="{{ url_for('pages.detalhe_comunidade', comunidade_id=c.id) }}">{{ c.nome }}</a></strong>
-                <span>{{ "[Privada]" if c.privada else "[Pública]" }}</span>
-                <small>• {{ c.total_membros }} membros • {{ c.total_posts }} publicações</small>
-              </header>
+              </small>
+            </li>
+          {% endfor %}
+        </ul>
 
-              <p>{{ c.descricao or "Sem descrição." }}</p>
-
-              <div>
-                {% if c.sou_membro %}
-                  <button type="button" class="secundario" onclick="sairComunidade('{{ c.id }}')">Sair da comunidade</button>
-                {% else %}
-                  <button type="button" onclick="entrarComunidadeEAtualizar('{{ c.id }}')">Entrar</button>
-                {% endif %}
-
-                <button type="button" class="secundario" onclick="verPostsComunidade('{{ c.id }}', '{{ c.nome }}')">
-                  Ver publicações
-                </button>
-              </div>
-            </article>
-          </li>
-        {% endfor %}
-      </ul>
-    {% else %}
-      <p>Nenhuma comunidade encontrada.</p>
-    {% endif %}
-  </section>
+        {% if tem_mais_recomendadas %}
+          <div>
+            <button
+              type="button"
+              id="btn-mais-recomendadas"
+              class="secundario"
+              data-offset="5"
+              onclick="carregarMaisRecomendadasComunidades()"
+            >
+              Carregar mais recomendações
+            </button>
+          </div>
+        {% endif %}
+      {% else %}
+        <p>Nenhuma recomendação disponível no momento. Use a busca acima para explorar comunidades!</p>
+      {% endif %}
+    </section>
 
   <!-- Área dinâmica para exibir posts da comunidade selecionada -->
   <section id="secao-posts-comunidade" hidden>

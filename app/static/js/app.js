@@ -645,3 +645,223 @@ async function removerDispositivo(deviceId) {
     mostrarMensagem(dados.erro || "Erro ao desconectar dispositivo.", false);
   }
 }
+
+// ---------- Paginação do Feed (Carregar 5 por vez com anúncios intercalados) ----------
+
+function renderizarItemFeed(post) {
+  const anuncioTag = post.eh_anuncio ? ` <span><strong>[Patrocinado]</strong></span>` : "";
+  const comunidadeTag = post.comunidade ? ` <span>em <em>${post.comunidade}</em></span>` : "";
+  const topicoTag = post.topico ? ` <span>• Tópico: <strong>${post.topico}</strong></span>` : "";
+
+  let localTag = "";
+  if (post.local_nome) {
+    const cidadeTxt = post.local_cidade ? ` (${post.local_cidade})` : "";
+    if (post.local_lat != null && post.local_lon != null) {
+      localTag = ` <span>• 📍 <a href="https://www.google.com/maps/search/?api=1&query=${post.local_lat},${post.local_lon}" target="_blank">${post.local_nome}${cidadeTxt}</a></span>`;
+    } else {
+      localTag = ` <span>• 📍 ${post.local_nome}${cidadeTxt}</span>`;
+    }
+  }
+
+  const tituloAnuncio = post.titulo_anuncio ? `<h3>${post.titulo_anuncio}</h3>` : "";
+  const linkDestino = post.url_destino
+    ? `<p><a href="${post.url_destino}" target="_blank">Saiba mais</a></p>`
+    : "";
+
+  const midiasHtml =
+    post.midias && post.midias.length
+      ? `<div>${post.midias
+          .map((m) =>
+            m.tipo === "mp4"
+              ? `<video src="${m.url}" controls width="320"></video>`
+              : `<img src="${m.url}" alt="Mídia da publicação" width="320">`
+          )
+          .join("")}</div>`
+      : "";
+
+  const hashtagsHtml =
+    post.hashtags && post.hashtags.length
+      ? `<p>${post.hashtags.map((t) => `<span>#${t}</span>`).join(" ")}</p>`
+      : "";
+
+  const marcadosHtml =
+    post.marcados && post.marcados.length
+      ? `<p><small>Marcados: ${post.marcados.map((m) => `@${m}`).join(" ")}</small></p>`
+      : "";
+
+  return `
+    <li>
+      <article data-post-id="${post.id}">
+        <header>
+          <a href="/perfil/${encodeURIComponent(post.autor)}"><strong>@${post.autor}</strong></a>
+          ${anuncioTag}
+          ${comunidadeTag}
+          ${topicoTag}
+          ${localTag}
+          <small>(${formatarDataBr(post.data_criacao, true)})</small>
+        </header>
+
+        ${tituloAnuncio}
+        <p>${post.conteudo}</p>
+        ${linkDestino}
+        ${midiasHtml}
+        ${hashtagsHtml}
+        ${marcadosHtml}
+
+        <footer>
+          <p>
+            <small>
+              Curtidas: <span id="curtidas-${post.id}">${post.total_curtidas}</span> |
+              Comentários: <span id="comentarios-count-${post.id}">${post.total_comentarios}</span> |
+              Compartilhamentos: <span id="compartilhamentos-${post.id}">${post.total_compartilhamentos}</span>
+            </small>
+          </p>
+
+          <div>
+            <button type="button" onclick="curtirPost('${post.id}')">Curtir</button>
+            <button type="button" class="secundario" onclick="compartilharPost('${post.id}')">Compartilhar</button>
+            <button type="button" class="secundario" onclick="carregarComentarios('${post.id}')">Ver comentários</button>
+          </div>
+
+          <form onsubmit="enviarComentario(event, '${post.id}')">
+            <input id="input-comentario-${post.id}" placeholder="Escreva um comentário..." required>
+            <button type="submit">Comentar</button>
+          </form>
+
+          <ul id="lista-comentarios-${post.id}" hidden></ul>
+        </footer>
+      </article>
+    </li>`;
+}
+
+async function carregarMaisPosts() {
+  const btn = $("btn-carregar-mais");
+  const lista = $("lista-posts");
+  if (!btn || !lista) return;
+
+  const offset = Number(btn.dataset.offset || 0);
+  btn.disabled = true;
+  btn.textContent = "Carregando...";
+
+  const { ok, dados } = await chamar("GET", `/dashboard/mais-posts?offset=${offset}`);
+  if (!ok) {
+    btn.disabled = false;
+    btn.textContent = "Carregar mais publicações";
+    mostrarMensagem(dados.erro || "Erro ao carregar mais publicações.", false);
+    return;
+  }
+
+  lista.insertAdjacentHTML("beforeend", dados.posts.map(renderizarItemFeed).join(""));
+
+  if (dados.tem_mais) {
+    btn.dataset.offset = dados.proximo_offset;
+    btn.disabled = false;
+    btn.textContent = "Carregar mais publicações";
+  } else {
+    btn.remove();
+  }
+}
+
+async function seguirSugestao(alvoUsername, botao) {
+  botao.disabled = true;
+  const { ok, dados } = await chamar(
+    "POST",
+    `/users/${encodeURIComponent(USUARIO_ATUAL)}/seguir/${encodeURIComponent(alvoUsername)}`
+  );
+  if (ok) {
+    botao.textContent = "Seguindo";
+  } else {
+    botao.disabled = false;
+    mostrarMensagem(dados.erro || "Não foi possível seguir o usuário.", false);
+  }
+}
+
+// ---------- Paginação de Comunidades (Minhas + Recomendadas) ----------
+
+function renderizarCardComunidade(com, ehRecomendada) {
+  const privadaTag = com.privada ? ` <span><strong>[Privada]</strong></span>` : "";
+  const adminTag = com.meu_papel === "admin" ? ` <span>• <em>Administrador</em></span>` : "";
+  const descHtml = com.descricao ? `<p>${com.descricao}</p>` : "";
+  const localTxt = com.local_nome
+    ? ` • 📍 ${com.local_nome}${com.local_cidade ? ` (${com.local_cidade})` : ""}`
+    : "";
+
+  const infoSeguidos = ehRecomendada
+    ? `${com.seguidos_membros} pessoa(s) que você segue participa(m) • `
+    : "";
+
+  return `
+    <li>
+      <a href="/comunidades/${encodeURIComponent(com.id)}/painel">
+        <strong>${com.nome}</strong>
+      </a>
+      ${privadaTag}
+      ${adminTag}
+      ${descHtml}
+      <small>${infoSeguidos}${com.total_membros} membro(s)${localTxt}</small>
+    </li>`;
+}
+
+async function carregarMaisMinhasComunidades() {
+  const btn = $("btn-mais-minhas");
+  const lista = $("lista-minhas-comunidades");
+  if (!btn || !lista) return;
+
+  const offset = Number(btn.dataset.offset || 0);
+  const textoOriginal = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Carregando...";
+
+  const { ok, dados } = await chamar("GET", `/comunidades/mais-minhas?offset=${offset}`);
+  if (!ok) {
+    btn.disabled = false;
+    btn.textContent = textoOriginal;
+    mostrarMensagem(dados.erro || "Erro ao carregar mais comunidades.", false);
+    return;
+  }
+
+  lista.insertAdjacentHTML(
+    "beforeend",
+    dados.comunidades.map((c) => renderizarCardComunidade(c, false)).join("")
+  );
+
+  if (dados.tem_mais) {
+    btn.dataset.offset = dados.proximo_offset;
+    btn.disabled = false;
+    btn.textContent = textoOriginal;
+  } else {
+    btn.remove();
+  }
+}
+
+async function carregarMaisRecomendadasComunidades() {
+  const btn = $("btn-mais-recomendadas");
+  const lista = $("lista-recomendadas-comunidades");
+  if (!btn || !lista) return;
+
+  const offset = Number(btn.dataset.offset || 0);
+  const textoOriginal = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Carregando...";
+
+  const { ok, dados } = await chamar("GET", `/comunidades/mais-recomendadas?offset=${offset}`);
+  if (!ok) {
+    btn.disabled = false;
+    btn.textContent = textoOriginal;
+    mostrarMensagem(dados.erro || "Erro ao carregar mais recomendações.", false);
+    return;
+  }
+
+  lista.insertAdjacentHTML(
+    "beforeend",
+    dados.comunidades.map((c) => renderizarCardComunidade(c, true)).join("")
+  );
+
+  if (dados.tem_mais) {
+    btn.dataset.offset = dados.proximo_offset;
+    btn.disabled = false;
+    btn.textContent = textoOriginal;
+  } else {
+    btn.remove();
+  }
+}

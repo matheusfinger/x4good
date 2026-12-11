@@ -102,3 +102,37 @@ def calcular_similares(nome_usuario):
         ORDER BY pontuacao DESC, parecido.username
     """, {"nome_usuario": nome_usuario})
     return {"similares": resultado}
+
+@rec_bp.route("/eventos/<nome_usuario>", methods=["GET"])
+def recomendar_eventos(nome_usuario):
+    resultado = db.query("""
+        MATCH (usuario:User {username: $nome_usuario})
+        MATCH (evento:Event)
+        WHERE evento.data_evento >= datetime()
+          AND NOT (usuario)-[:PARTICIPA_DE]->(evento)
+        OPTIONAL MATCH (usuario)-[:SEGUE]->(amigo:User)-[p:PARTICIPA_DE]->(evento)
+        WHERE p.status IN ["confirmado", "interessado"]
+        OPTIONAL MATCH (usuario)-[:MEMBRO_DE]->(c:Community)<-[:NA_COMUNIDADE]-(evento)
+        WITH usuario, evento,
+             count(DISTINCT amigo) AS amigos_interessados,
+             count(DISTINCT c) AS da_minha_comunidade
+        WHERE amigos_interessados > 0 OR da_minha_comunidade > 0
+        ORDER BY amigos_interessados DESC, da_minha_comunidade DESC, evento.data_evento ASC
+        LIMIT 5
+
+        MERGE (usuario)-[recomendado:RECOMENDADO]->(evento)
+        SET recomendado.data_hora = datetime(),
+            recomendado.motivo = CASE
+                WHEN amigos_interessados > 0 THEN "amigos_participam"
+                ELSE "comunidade_membro"
+            END,
+            recomendado.em_comum = amigos_interessados
+        RETURN evento.id AS id,
+               evento.nome AS nome,
+               evento.descricao AS descricao,
+               toString(evento.data_evento) AS data_evento,
+               amigos_interessados,
+               da_minha_comunidade
+        ORDER BY amigos_interessados DESC, da_minha_comunidade DESC, evento.data_evento ASC
+    """, {"nome_usuario": nome_usuario})
+    return {"recomendacoes": resultado}

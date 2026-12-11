@@ -148,8 +148,41 @@
                   </footer>
                 </article>
               </li>
+              {% if post.eh_anuncio and loop.index == 4 and sugestoes_amigos %}
+                <li>
+                  <section>
+                    <h3>Pessoas que talvez você conheça</h3>
+                    <ul>
+                      {% for sug in sugestoes_amigos %}
+                        <li>
+                          <a href="{{ url_for('pages.perfil', username=sug.nome_usuario) }}">
+                            <strong>{{ sug.nome }}</strong> (@{{ sug.nome_usuario }})
+                          </a>
+                          <small>• {{ sug.em_comum }} amigo(s) em comum</small>
+                          <button type="button" onclick="seguirSugestao('{{ sug.nome_usuario }}', this)">
+                            Seguir
+                          </button>
+                        </li>
+                      {% endfor %}
+                    </ul>
+                  </section>
+                </li>
+              {% endif %}
             {% endfor %}
           </ul>
+          {% if tem_mais %}
+            <div>
+              <button
+                type="button"
+                id="btn-carregar-mais"
+                class="secundario"
+                data-offset="5"
+                onclick="carregarMaisPosts()"
+              >
+                Carregar mais publicações
+              </button>
+            </div>
+          {% endif %}
         {% else %}
           <p>Nenhuma publicação encontrada ainda. Siga outros usuários ou crie a primeira!</p>
         {% endif %}
